@@ -1,4 +1,4 @@
-import {commands} from './lib/clang.js';
+import {commands} from './lib/clang.js?v=4';
 import {createWasi} from './lib/wasi.js';
 const clang=commands['clang++'];
 let init, pch, lastSource, lastModule, lastWarnings;
@@ -7,11 +7,17 @@ const status=(name,value)=>self.postMessage({type:'status',name,value});
 
 async function initialize(){
     let previous=-1;
+    const web=typeof location!=='undefined'&&/^https?:$/.test(location.protocol);
+    if(web){
+        status('loading',0);
+        const {preload}=await import('./lib/loader.js');
+        await preload(v=>status('loading',v));
+    }
     const download=clang(null,{}, {fetchProgress:({doneLength,totalLength})=>{
-        const percent=Math.floor(100*doneLength/totalLength);
+        const percent=web?95+Math.floor(5*doneLength/totalLength):Math.floor(100*doneLength/totalLength);
         if (percent!==previous) status('loading',previous=percent);
     }});
-    const header=Promise.all(['common.hpp','common.pch.pack'].map(async file=>{
+    const header=web?null:Promise.all(['common.hpp','common.pch.pack'].map(async file=>{
         const r=await fetch(new URL('./lib/'+file,import.meta.url));
         if(!r.ok) throw Error(r.status);
         if(file.endsWith('hpp')) return r.text();
@@ -85,4 +91,5 @@ self.onmessage=async ({data:{source,inputs}})=>{
         self.postMessage({type:'systemError',error:e.message});
     }
 };
+
 

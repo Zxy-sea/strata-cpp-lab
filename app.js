@@ -363,7 +363,7 @@ function coding(q){
     <div id="editor"></div><div class="actions"><button class="btn" id="run">▷ 运行</button><button class="btn primary" id="grade">提交判题</button>
     <button class="btn" id="stop" hidden>停止</button><small id="draft"></small></div>
     <label>自定义输入 <small>仅用于运行</small><textarea id="stdin" spellcheck="false" rows="3">${esc(q.tests[0][0])}</textarea></label>
-    <div id="console" role="status">首次运行加载约 35 MB 编译器。Ctrl + Enter 运行，代码保存在当前浏览器。支持标准输入输出，不支持本机文件和异常抛出。</div></div></div>`;
+    <div id="console" role="status">首次运行加载约 26 MB 编译器，支持分块缓存。Ctrl + Enter 运行，代码保存在当前浏览器。支持标准输入输出，不支持本机文件和异常抛出。</div></div></div>`;
     const editor=CodeMirror($('#editor'),{value:store.drafts[q.id]??q.starter,lineNumbers:true,mode:'text/x-c++src',indentUnit:4,tabSize:4,matchBrackets:true,autoCloseBrackets:true,lineWrapping:true,extraKeys:{'Ctrl-Enter':()=>run(false),'Cmd-Enter':()=>run(false),'Tab':cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    '),'Esc':()=>$('#run').focus()}});
     const out=$('#console');
     let busy=false,timer,current=-1;
@@ -389,11 +389,12 @@ function coding(q){
             if(current>=0&&grade)record(q,false,'运行超时');
             stop(current>=0?`第 ${current+1} 组运行超时，请检查循环终止条件和递归出口。输入为\n${inputs[current]}`:'加载或编译超时，请检查网络和浏览器内存后重试。');
         },ms)};
-        watch(120000);
-        try{worker??=new Worker('judge.js',{type:'module'})}catch(e){return stop('加载失败，请用新版浏览器打开网站。'+e.message)}
+        watch(205000);
+        try{worker??=new Worker('judge.js?v=4',{type:'module'})}catch(e){return stop('加载失败，请用新版浏览器打开网站。'+e.message)}
         worker.onerror=e=>stop('判题器加载失败，请刷新后重试。'+e.message);
         worker.onmessage=({data:d})=>{
             if(d.type==='status'){
+                if(d.name==='loading')watch(205000);
                 if(d.name==='loading')out.textContent='加载编译器… '+Math.max(0,Math.min(100,d.value||0))+'%';
                 if(d.name==='compiling'){watch(55000);out.textContent='编译中…'}
                 if(d.name==='running'){current=d.value;watch(4500);out.textContent=`运行测试 ${current+1} / ${inputs.length}`}
