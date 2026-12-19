@@ -1,4 +1,4 @@
-Strata learning site
+Z·Axis learning site
 CodeMirror 5 (MIT) -- editor-license.txt
 tiny-wasi-host (MIT) -- wasi-license.txt
 YoWASP LLVM / Clang, LLVM runtimes (Apache 2.0 with LLVM exceptions) -- llvm-license.txt

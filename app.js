@@ -549,7 +549,7 @@ function render(){
         default:cleanup=home();
     }
     if(!byId.get(arg)?.tests&&worker){worker.terminate();worker=null}
-    document.title=(start?'C++ 程序设计':$('#app h1,#app h2')?.textContent||'C++ 程序设计')+' · Strata';
+    document.title=(start?'C++ 程序设计':$('#app h1,#app h2')?.textContent||'C++ 程序设计')+' · Z·Axis';
     previous=page;
     if(restore)window.scrollTo(0,backScroll);
 }

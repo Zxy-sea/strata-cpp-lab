@@ -1,1 +1,6 @@
-<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><path fill="#ff773d" d="M1 22 20 4h14L15 22Z"/><path fill="#fff" d="m1 32 7-7h9l11-10h7L17 32Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44" width="304" height="176" role="img" aria-label="ZXY">
+  <title>ZXY</title>
+  <path fill="#ffffff" d="M8 5H32L13 32H31L25 39H1L2 33L19 12H3Z"/>
+  <path fill="#ff824a" d="M43 5H51L25 39H15Z M23 5H32L46 39H37Z"/>
+  <path fill="#ffffff" d="M42 5H51L56 18L66 5H75L59 26L56 39H48L51 25Z"/>
+</svg>
