@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 44" width="304" height="176" role="img" aria-label="ZXY">
-  <title>ZXY</title>
-  <path fill="#ffffff" d="M8 5H32L13 32H31L25 39H1L2 33L19 12H3Z"/>
-  <path fill="#ff824a" d="M43 5H51L25 39H15Z M23 5H32L46 39H37Z"/>
-  <path fill="#ffffff" d="M42 5H51L56 18L66 5H75L59 26L56 39H48L51 25Z"/>
-</svg>
+<svg role="img" aria-label="ZXY" width="636" height="312" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 106 52" fill="#fff">
+<title>ZXY</title>
+<path d="M6 16C-1 8 32 3 40 4C46 4 46 8 41 12C28 21 17 30 10 35C19 33 27 32 33 33C24 34 15 37 6 40C2 41 0 38 4 35L38 8C29 7 11 11 6 16Z"/>
+<path d="M37 21C46 8 49 33 59 31C49 39 45 15 37 21ZM36 36Q44 24 61 14C54 22 46 29 38 37Z"/>
+<path fill-rule="evenodd" d="M70 13C69 17 62 30 67 29C72 29 83 16 87 12Q90 10 89 15L81 30Q96 25 104 25Q90 29 79 34C75 42 67 50 60 49C49 47 62 38 76 32L82 21C68 38 54 35 70 13ZM73.5 36C64 40 55 47 62 46Q67 45 73.5 36Z"/>
+<path d="M10 46Q15 42 44 41Q41 43 13 47Z" fill="#ff824a"/></svg>
