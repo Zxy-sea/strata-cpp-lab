@@ -1,0 +1,5 @@
+Strata learning site
+CodeMirror 5 (MIT) -- editor-license.txt
+tiny-wasi-host (MIT) -- wasi-license.txt
+YoWASP LLVM / Clang, LLVM runtimes (Apache 2.0 with LLVM exceptions) -- llvm-license.txt
+The Clang loader was adapted for compressed browser assets. The precompiled header is built from common.hpp.
