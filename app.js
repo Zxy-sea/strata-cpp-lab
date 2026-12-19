@@ -96,7 +96,8 @@ function course(){
     <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
 }
 function home(){
-    const examples=titles.map((_,i)=>{
+    const examples=Array.from({length:56},(_,index)=>{
+        const i=index%titles.length;
         const lines=traces.find(t=>t.lesson===i+1).code.trim().split('\n');
         const start=lines.length>9?2:0;
         return '<pre>'+esc(lines.slice(start,start+10).join('\n'))+'</pre>';
@@ -113,14 +114,9 @@ function home(){
     $('#scroll').onclick=()=>$('#courses').scrollIntoView({behavior:reduced?'instant':'smooth'});
     const pins=Array.from(document.querySelectorAll('.pin'));
     const ink=$('.ink');
-    const snippets=Array.from(ink.firstChild.children);
     let active,frame,x,y,tx,ty,armed;
-    let snippet=snippets[store.last-1]||snippets[0];
-    snippet.classList.add('show');
     function revealCode(pin){
         if(pin){
-            const next=snippets[pins.indexOf(pin)];
-            if(snippet!==next){snippet.classList.remove('show');next.classList.add('show');snippet=next}
             const title=pin.lastChild.getBoundingClientRect(), r=stage.getBoundingClientRect();
             const cx=title.left+title.width/2, cy=title.top+title.height/2;
             ink.style.setProperty('--cx',(cx-r.left)*stage.offsetWidth/r.width+'px');

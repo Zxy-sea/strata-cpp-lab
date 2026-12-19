@@ -133,9 +133,9 @@ select{appearance:none;padding-right:39px;background-image:linear-gradient(45deg
 .ink.visible{opacity:.86}
 .ink.around{mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy),transparent 0 56%,#000a 86%,black);opacity:.6}
 .ink.around:not(.visible){opacity:0}
-.scripts{position:absolute;left:var(--x);top:var(--y);width:clamp(300px,23vw,460px);height:clamp(210px,18vw,360px);transform:translate(-50%,-50%) rotate(-7deg)}
-.scripts pre{position:absolute;margin:0;inset:0;font:500 clamp(14px,1.14vw,21px)/1.64 var(--mono);color:#ffe7bc;opacity:0;text-shadow:0 1px 6px #150c04,0 0 14px #ffac594d;transition:opacity .16s}
-.scripts pre.show{opacity:1;transition-duration:.26s}
-.pin.hot div{background:radial-gradient(ellipse,#08060299,transparent 74%)}
-@media(max-width:720px){.scripts{width:248px;height:190px}.scripts pre{font-size:12px}}
 
+/* The source text belongs to the rock layer. Only its parent's mask follows the pointer. */
+.scripts{position:absolute;inset:-26% -12%;display:grid;grid-template-columns:repeat(auto-fill,minmax(22em,1fr));grid-auto-rows:17em;gap:1.3em 1em;transform:rotate(-7deg);overflow:hidden;font:500 clamp(13px,1.14vw,21px)/1.57 var(--mono);color:#ffe8c3;text-shadow:0 1px 6px #150c04,0 0 14px #ffac594d}
+.scripts pre{margin:0;align-self:center;min-width:0;overflow:hidden;font:inherit;mask-image:linear-gradient(to right,black 84%,transparent)}
+.pin.hot div{background:radial-gradient(ellipse,#08060299,transparent 74%)}
+@media(max-width:720px){.scripts{font-size:12px;inset:-20% -26%}}
