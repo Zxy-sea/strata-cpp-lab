@@ -6,8 +6,11 @@ const plain=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/[
 const num=n=>String(n).padStart(2,'0');
 const btn=(url,label,style='')=>`<a class="btn ${style}" href="#${url}">${label}</a>`;
 const titles=['程序与编译过程','标识符、类型与常量','输入输出与顺序结构','运算符与表达式','构造类型与选择结构','循环、嵌套与转移','数组与字符串','函数与参数传递','递归、重载与默认参数','指针、引用与动态内存','文件操作','对象、类与访问控制','构造函数与析构函数','堆对象与拷贝构造'];
-const chapter=n=>n===1?'绪论及第一章':n<12?'第二章':'第三章';
+const inFourth=n=>n>=fourth.first&&n<fourth.first+fourth.units.length;
+const chapter=n=>n===1?'绪论及第一章':n<12?'第二章':inFourth(n)?'第四章':'第三章';
+const inScope=(n,q)=>n===-4?inFourth(q.lesson):!n||q.lesson===n;
 const brief=['从源程序到运行结果，认识结构化与面向对象程序设计。','辨认变量名、编码、进制和不同类型的存储范围。','用格式串和输入输出流准确读写数据。','拆开优先级、类型转换和短路，跟踪变量的变化。','根据输入范围选择 if 或 switch，理解结构和联合。','从循环边界、执行顺序到嵌套与级数求和。','从下标、初始化和结束符到排序、矩阵运算。','区分按值、按地址和引用调用，判断实参是否改变。','跟踪递归的展开与返回，判断重载函数如何匹配。','在元素、行指针和地址之间转换，正确释放资源。','根据文件类型选择读写方式，理解定位和错误处理。','把属性和行为封装成类，定义并调用成员函数。','按声明顺序构造成员，推演对象的创建与销毁。','比较深浅拷贝，判断对象的资源归属和生命周期。'];
+fourth.units.forEach(([title,summary])=>{titles.push(title);brief.push(summary)});
 tasks.forEach(t=>t.type='编程');
 const all=[...questions,...tasks];
 const byId=new Map(all.map(q=>[q.id,q]));
@@ -83,17 +86,18 @@ function code(src,active=0){
     });
     return `<pre class="code cm-s-default" tabindex="0">${lines.join('')}</pre>`;
 }
-function courseList(){
+function courseList(include=()=>true){
     return `<div class="course-list">${titles.map((title,i)=>{
-        const n=i+1, list=all.filter(q=>q.lesson===n);
+        const n=i+1;if(!include(n))return '';
+        const list=all.filter(q=>q.lesson===n);
         return `<a href="#lesson/${n}" class="course-row"><span class="number">${num(n)}</span>
-        <div><h3>${title} ${[6,13].includes(n)?'<small class="focus">课件重点</small>':''}</h3><p class="muted">${brief[i]}</p></div>
+        <div><h3>${title} ${inFourth(n)?'<small class="focus">第四章</small>':[6,13].includes(n)?'<small class="focus">课件重点</small>':''}</h3><p class="muted">${brief[i]}</p></div>
         <div class="row-stat">${solved(list)} / ${list.length} 题${meter(solved(list),list.length)}</div></a>`
     }).join('')}</div>`;
 }
 function course(){
-    app.innerHTML=`<div class="wrap page">${heading('课程学习','C++ 程序设计','按课件顺序学习 14 讲。每讲都有知识梳理、逐页索引、程序跟读和随堂练习。')}
-    <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
+    app.innerHTML=`<div class="wrap page">${heading('课程学习','C++ 程序设计',`按课件顺序学习 ${titles.length} 讲。每讲都有知识梳理、逐页索引、程序跟读和随堂练习。`)}
+    <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('chapter/4','第四章 · 静态成员与友元')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
 }
 function home(){
     const examples=Array.from({length:56},(_,index)=>{
@@ -109,7 +113,7 @@ function home(){
     <div class="herobottom"><div class="hero-stats"><p>${titles.length} 讲<span></span>${all.length} 道练习<span></span>${tasks.length} 道编程题</p><div>移动光圈，探索课程章节</div></div>
     <button id="scroll" aria-label="向下浏览课程"><i></i><span>浏览课程</span><span>轻触岩层查看章节 · 下滑浏览目录</span></button>
     <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始学习':'继续学习','primary large')}${btn('exam','模拟自测','glass large')}</div></div></section>
-    <section id="courses" class="wrap page">${heading('课程目录','跟着课件学编程')}<div class="actions">${btn('homework','作业与习题')}${btn('lookup','查课件')}${btn('bank/read','读程序专项')}</div>${courseList()}</section>`;
+    <section id="courses" class="wrap page">${heading('课程目录','跟着课件学编程')}<div class="actions">${btn('chapter/4','第四章 · 静态成员与友元')}${btn('homework','作业与习题')}${btn('lookup','查课件')}${btn('bank/read','读程序专项')}</div>${courseList()}</section>`;
     const hero=$('.hero'), stage=$('.stage'), mask=$('.reveal');
     $('#scroll').onclick=()=>$('#courses').scrollIntoView({behavior:reduced?'instant':'smooth'});
     const pins=Array.from(document.querySelectorAll('.pin'));
@@ -184,9 +188,9 @@ function home(){
     reset();scroll();addEventListener('scroll',scroll,{passive:true});
     return ()=>{removeEventListener('resize',reset);removeEventListener('scroll',scroll);cancelAnimationFrame(frame)};
 }
-const refCard=a=>`<details class="ref"><summary><span>${esc(a.title)}</span><small>${esc(a.source)}</small></summary><p>${plain(a.body)}</p>${code(a.code)}</details>`;
+const refCard=a=>`<details class="ref"><summary><span>${esc(a.title)}</span><small>${esc(a.source)}</small></summary><p>${plain(a.body)}</p>${code(a.code)}${a.demo?btn('example/'+a.demo,'打开完整例程'):''}${a.page===20?btn('q/c406','自己编写','primary'):''}</details>`;
 function lookup(){
-    app.innerHTML=`<div class="wrap page">${heading('课件索引','查找知识点','152 组笔记覆盖已上传的 364 页课件。页码按各章连续编号。')}<input class="search" id="search" placeholder="搜索概念、代码或页码，例如 strcpy" aria-label="查找知识点"><div id="matches"></div></div>`;
+    app.innerHTML=`<div class="wrap page">${heading('课件索引','查找知识点',`${atlas.length} 组笔记覆盖已上传的 ${364+fourth.pageCount} 页课件。页码按各章连续编号。`)}<input class="search" id="search" placeholder="搜索概念、代码或页码，例如 strcpy" aria-label="查找知识点"><div id="matches"></div></div>`;
     const update=()=>{
         const query=$('#search').value.trim().toLowerCase();
         $('#matches').innerHTML=atlas.filter(a=>[a.title,a.source,a.body,a.code].join(' ').toLowerCase().includes(query)).map(refCard).join('')||empty('没有匹配的课件笔记');
@@ -198,7 +202,9 @@ function summary(n){
     let html='';
     while(lines.length){
         const l=lines.shift();
-        if(l==='|'){
+        if(l==='{{list}}'||l==='{{matrix}}'){
+            html+=`<section class="panel lab" id="${l==='{{list}}'?'chain-lab':'matrix-lab'}"></section>`;
+        }else if(l==='|'){
             let rows='';
             while(lines.length&&lines[0]!=='|'){
                 const row=lines.shift().split(/ \|\| (?=(?:[^~]*~[^~]*~)*[^~]*$)/);
@@ -221,7 +227,7 @@ function lesson(n,tab='summary'){
     const samples=traces.filter(a=>a.lesson===n);
     const list=all.filter(a=>a.lesson===n);
     const steps=[['summary','知识梳理'],['pages','课件索引 '+topics.length],['trace','逐行跟读 '+samples.length],['practice','随堂练习 '+list.length]];
-    app.innerHTML=`<div class="wrap page"><div class="crumb"><a href="#course">课程目录</a> / ${chapter(n)} / 第 ${num(n)} 讲</div>
+    app.innerHTML=`<div class="wrap page"><div class="crumb"><a href="#course">课程目录</a> / ${inFourth(n)?'<a href="#chapter/4">第四章</a>':chapter(n)} / 第 ${num(n)} 讲</div>
     <div class="between"><h1>${titles[n-1]}</h1><select id="jump" aria-label="切换课程">${lessonOptions(n,false)}</select></div>
     <div class="tabs">${steps.map(([k,v])=>`<a href="#lesson/${n}/${k}" class="${tab===k?'on':''}">${v}</a>`).join('')}</div>
     <div id="lesson-content"></div></div>`;
@@ -232,7 +238,11 @@ function lesson(n,tab='summary'){
         box.innerHTML=`<div class="between"><p>通过 ${solved(list)} / ${list.length} 题</p>${btn('exam/lesson/'+n,'本讲自测','primary')}</div>`+rows(list,'lesson/'+n+'/practice');
         return;
     }
-    box.innerHTML=(tab==='pages'?topics.map(refCard).join(''):`<article>${summary(n)}</article>`)+`<div class="actions end">${btn('lesson/'+n+'/trace','逐行跟读','primary')}${btn('lesson/'+n+'/practice','开始练习')}${n<14?btn('lesson/'+(n+1),'下一讲'):btn('exam','课程自测')}</div>`;
+    const demos=fourth.demos.filter(d=>d.lesson===n);
+    const run=demos.length?`<h2>运行课件例程</h2><div class="actions">${demos.map(d=>btn('example/'+d.id,d.title)).join('')}${n===17?btn('q/c406','第 20 页 · 自己编写','primary'):''}</div>`:'';
+    box.innerHTML=(tab==='pages'?topics.map(refCard).join(''):`<article>${summary(n)}${run}</article>`)+`<div class="actions end">${btn('lesson/'+n+'/trace','逐行跟读','primary')}${btn('lesson/'+n+'/practice','开始练习')}${n<titles.length?btn('lesson/'+(n+1),'下一讲'):btn('exam/chapter/4','第四章自测')}</div>`;
+    if($('#chain-lab'))listDemo($('#chain-lab'));
+    if($('#matrix-lab'))matrixDemo($('#matrix-lab'));
 }
 function tracePanel(samples,el,n){
     let s=0,i=0;
@@ -245,6 +255,8 @@ function tracePanel(samples,el,n){
         <input type="range" aria-label="跟读进度" value="${i}" min="0" max="${a.steps.length-1}">
         <div class="actions"><button class="btn" id="prev" ${!i?'disabled':''}>上一步</button><button id="next" class="btn primary">${i===a.steps.length-1?'重新跟读':'下一步'}</button></div>
         <div class="end">${btn('lesson/'+n+'/practice','练习这一讲')}</div></div></div>`;
+        const pane=$('#trace .code'),lit=pane.querySelector('.lit');
+        if(lit)pane.scrollTop=lit.getBoundingClientRect().top-pane.getBoundingClientRect().top-pane.clientHeight*.42;
         $('#prev').onclick=()=>{i--;draw()};$('#next').onclick=()=>{i=(i+1)%a.steps.length;draw()};
         $('#trace input').onchange=e=>{i=+e.target.value;draw()};
     }
@@ -255,7 +267,7 @@ function tracePanel(samples,el,n){
 
 
 const empty=msg=>`<p class="panel muted empty">${esc(msg)}</p>`;
-const lessonOptions=(n,any=true)=>(any?'<option value="0">全部课程</option>':'')+titles.map((t,i)=>`<option value="${i+1}" ${n===i+1?'selected':''}>${num(i+1)} · ${t}</option>`).join('');
+const lessonOptions=(n,any=true)=>(any?`<option value="0">全部课程</option><option value="-4" ${n===-4?'selected':''}>第四章 · 静态成员与友元</option>`:'')+titles.map((t,i)=>`<option value="${i+1}" ${n===i+1?'selected':''}>${num(i+1)} · ${t}</option>`).join('');
 const missed=q=>passed(q)===false;
 const marked=q=>store.marks.includes(q.id);
 let trail=[],backTo='bank',filter={},backScroll=0;
@@ -267,16 +279,17 @@ function rows(list,back){
 }
 function homework(){
     app.innerHTML=`<div class="wrap page">${heading('课后练习','作业与习题','按原资料归类。部分大题已拆分，编程题补充了输入输出约定与测试数据。')}
-    <div class="actions">${btn('exam','平时测验重练','primary')}${btn('course','课程目录')}</div>
+    <div class="actions">${btn('q/c406','第四章第 20 页 · 友元矩阵乘法','primary')}${btn('exam','平时测验重练')}${btn('course','课程目录')}</div>
     ${groups.map(([t,sub,reg],i)=>{
         const list=all.filter(q=>reg.test(q.source));
         return `<a href="#hw/${i}" class="course-row"><span class="number">${num(i+1)}</span><div><h3>${t}</h3><p class="muted">${sub}</p></div><div class="row-stat">${solved(list)} / ${list.length} 题${meter(solved(list),list.length)}</div></a>`;
     }).join('')}</div>`;
 }
-function bank(mode,arg,restore){
+function bank(mode,arg,restore,sub){
     const hw=mode==='hw'?groups[Number(arg)]:null,err=mode==='mistakes',prog=arg==='code',rd=arg==='read';
-    const route=hw?'hw/'+Number(arg):err?'mistakes':prog?'bank/code':rd?'bank/read':'bank';
-    const f=restore&&filter.route===route?filter:{route,type:prog?'编程':rd?'读程序':'',status:'',query:'',n:0};
+    const ch4=mode==='bank'&&sub==='4';
+    const route=ch4?(prog?'bank/code/4':rd?'bank/read/4':'bank/all/4'):hw?'hw/'+Number(arg):err?'mistakes':prog?'bank/code':rd?'bank/read':'bank';
+    const f=restore&&filter.route===route?filter:{route,type:prog?'编程':rd?'读程序':'',status:'',query:'',n:ch4?-4:0};
     filter=f;
     const base=hw?all.filter(q=>hw[2].test(q.source)):err?all.filter(missed):all;
     app.innerHTML=`<div class="wrap page">${hw?'<a href="#homework" class="crumb">作业与习题</a>':''}
@@ -289,8 +302,8 @@ function bank(mode,arg,restore){
     <div id="matches"></div></div>`;
     const refresh=()=>{
         f.n=+$('#scope').value;f.query=$('#search').value;f.status=$('#status').value;f.type=$('#type')?.value??f.type;
-        const list=base.filter(q=>(!f.n||q.lesson===f.n)&&(!f.type||q.type===f.type)&&
-            [q.source,q.question,q.title,q.code,titles[q.lesson-1]].join(' ').toLowerCase().includes(f.query.trim().toLowerCase())&&
+        const list=base.filter(q=>inScope(f.n,q)&&(!f.type||q.type===f.type)&&
+            [q.source,q.question,q.title,q.code,titles[q.lesson-1],chapter(q.lesson)].join(' ').toLowerCase().includes(f.query.trim().toLowerCase())&&
             (!f.status||({'已收藏':marked(q),'待订正':missed(q),'已通过':passed(q),'未作答':!store.records[q.id],'曾错过':store.records[q.id]?.wrong})[f.status]));
         $('#count').textContent=`共 ${list.length} 题 · 已通过 ${solved(list)} 题`;
         $('#matches').innerHTML=rows(list,route);
@@ -299,7 +312,7 @@ function bank(mode,arg,restore){
 }
 const written=a=>a!=null&&String(a).trim()!=='';
 const answerText=(q,a)=>!written(a)?'未作答':q.options?q.options[a]:a;
-function promptHTML(q,exam=false){return `<p class="kicker">${q.type}题 · ${esc(q.source)}</p><h2>${exam?"":esc(q.title)}</h2><p class="stem">${esc(q.question)}</p>${code(q.code)}`}
+function promptHTML(q,exam=false){return `<p class="kicker">${q.demo?q.type:q.type+"题"} · ${esc(q.source)}</p><h2>${exam?"":esc(q.title)}</h2><p class="stem">${esc(q.question)}</p>${code(q.code)}`}
 function inputs(q,v,change){
     const box=$('#answers');
     if(q.options){
@@ -354,16 +367,17 @@ function coding(q){
     const check=['a10','a11','a12'].indexOf(q.id);
     $('#task').innerHTML=`<div class="split coding"><div class="panel statement">${promptHTML(q)}
     <h3>样例输入</h3>${output(q.tests[0][0])}<h3>期望输出</h3>${output(q.tests[0][1])}
-    <p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，浮点误差允许 10⁻⁶（绝对或相对）。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>
+    ${q.demo?'<p class="muted">可直接运行或改写。例程只保存草稿，不计入答题成绩。</p>':`<p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，浮点误差允许 10⁻⁶（绝对或相对）。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>`}
     ${check<0?'':`<p class="callout">${plain(rechecks[check].slice(2))}</p>`}
     <details><summary>解题提示</summary><p>${esc(q.hint)}</p></details>
-    <details><summary>参考代码与解析</summary><p>${esc(q.analysis)}</p>${code(q.solution)}</details>
+    <details><summary>${q.demo?'例程解析':'参考代码与解析'}</summary><p>${esc(q.analysis)}</p>${q.demo?'':code(q.solution)}</details>
     <a class="link" href="#lesson/${q.lesson}">第 ${q.lesson} 讲 · ${titles[q.lesson-1]}</a></div>
     <div class="panel workbench"><div class="between"><b>main.cpp　<small>C++17</small></b><button class="btn" id="reset">恢复模板</button></div>
     <div id="editor"></div><div class="actions"><button class="btn" id="run">▷ 运行</button><button class="btn primary" id="grade">提交判题</button>
     <button class="btn" id="stop" hidden>停止</button><small id="draft"></small></div>
     <label>自定义输入 <small>仅用于运行</small><textarea id="stdin" spellcheck="false" rows="3">${esc(q.tests[0][0])}</textarea></label>
     <div id="console" role="status">首次运行加载约 26 MB 编译器，支持分块缓存。Ctrl + Enter 运行，代码保存在当前浏览器。支持标准输入输出，不支持本机文件和异常抛出。</div></div></div>`;
+    if(q.demo){$('#grade').hidden=true;$('#reset').textContent='还原例程'}
     const editor=CodeMirror($('#editor'),{value:store.drafts[q.id]??q.starter,lineNumbers:true,mode:'text/x-c++src',indentUnit:4,tabSize:4,matchBrackets:true,autoCloseBrackets:true,lineWrapping:true,extraKeys:{'Ctrl-Enter':()=>run(false),'Cmd-Enter':()=>run(false),'Tab':cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    '),'Esc':()=>$('#run').focus()}});
     const out=$('#console');
     let busy=false,timer,current=-1;
@@ -378,6 +392,7 @@ function coding(q){
         worker?.terminate();worker=null;state(false);out.textContent=msg;
     }
     function run(grade){
+        if(q.demo)grade=false;
         if(busy)return;
         const source=editor.getValue();
         if(!source.trim())return notify('请先编写代码');
@@ -431,9 +446,9 @@ const date=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',
 function exam(scope){
     app.innerHTML=`<div class="wrap page">${heading('模拟自测','检验学习成果','选择、判断、填空和读程序，交卷后按知识点查看得分与解析。编程题可在编程实战单独判分。')}
     ${store.exam?`<div class="between panel"><b>未完成 · ${esc(store.exam.title)}</b>${btn('paper','继续答题','primary')}</div>`:''}
-    <div class="split setups"><div class="panel"><h2>随机组卷</h2><p class="muted">每题等分，满分 100 分。题目不足时取该讲全部可用题。</p>
+    <div class="split setups"><div class="panel"><h2>随机组卷</h2><p class="muted">每题等分，满分 100 分。题目不足时取所选范围全部可用题。</p>
     <label>出题范围<select id="scope">${lessonOptions(scope)}</select></label>
-    <label>题目数量<select id="amount"><option>10</option><option>20</option><option>30</option></select></label>
+    <label>题目数量<select id="amount"><option>10</option><option>20</option><option>30</option><option>40</option></select></label>
     <button class="btn primary" id="start">开始自测</button></div>
     <div class="panel"><h2>重做平时测验</h2><p class="muted">按截图顺序作答。测验 1 仅含可见的前 4 题，按百分制折算。测验 2 保留原题分值，第 24 题两空全对得分。</p>
     <button class="choice" id="first">平时测验 1　·　4 题</button>
@@ -449,9 +464,9 @@ function exam(scope){
     $('#second').onclick=()=>begin('平时测验 2',questions.slice(4,32),true);
     $('#start').onclick=()=>{
         const n=+$('#scope').value;
-        const pool=questions.filter(q=>!n||q.lesson===n);
+        const pool=questions.filter(q=>inScope(n,q));
         for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-        begin(n?'第 '+n+' 讲 · '+titles[n-1]:'全课程自测',pool.slice(0,+$('#amount').value));
+        begin(n===-4?'第四章 · 静态成员与友元':n?'第 '+n+' 讲 · '+titles[n-1]:'全课程自测',pool.slice(0,+$('#amount').value));
     };
 }
 function paper(){
@@ -531,30 +546,29 @@ function render(){
     cleanup?.();cleanup=null;menu(false);
     const start=!page||page==='home';
     document.body.classList.toggle('home',start);$('header').classList.toggle('solid',!start);
-    const active=({lesson:'course',lookup:'course',homework:'bank',hw:'bank',marks:'bank',paper:'exam',report:'exam',q:byId.get(arg)?.tests?'bank/code':'bank'})[page]||((page==='bank'&&arg==='code')?'bank/code':page);
+    const active=({chapter:'course',example:'course',lesson:'course',lookup:'course',homework:'bank',hw:'bank',marks:'bank',paper:'exam',report:'exam',q:byId.get(arg)?.tests?'bank/code':'bank'})[page]||((page==='bank'&&arg==='code')?'bank/code':page);
     document.querySelectorAll('header a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active));
     window.scrollTo(0,0);
     switch(page){
         case 'course':course();break;
+        case 'chapter':arg==='4'?fourthOverview():course();break;
+        case 'example':cleanup=fourthExample(arg);break;
         case 'lesson':lesson(+arg,sub);break;
         case 'lookup':lookup();break;
         case 'homework':homework();break;
         case 'marks':app.innerHTML=`<div class="wrap page">${heading('学习记录','我的收藏')}${rows(all.filter(marked),'marks')}</div>`;break;
-        case 'hw':case 'mistakes':case 'bank':bank(page,arg,restore);break;
+        case 'hw':case 'mistakes':case 'bank':bank(page,arg,restore,sub);break;
         case 'q':cleanup=question(byId.get(arg));break;
-        case 'exam':exam(+sub);break;
+        case 'exam':exam(arg==='chapter'&&sub==='4'?-4:+sub);break;
         case 'paper':cleanup=paper();break;
         case 'report':report(+arg);break;
         case 'progress':progress();break;
         default:cleanup=home();
     }
-    if(!byId.get(arg)?.tests&&worker){worker.terminate();worker=null}
+    if(page!=='example'&&!byId.get(arg)?.tests&&worker){worker.terminate();worker=null}
     document.title=(start?'C++ 程序设计':$('#app h1,#app h2')?.textContent||'C++ 程序设计')+' · Z·Axis';
     previous=page;
     if(restore)window.scrollTo(0,backScroll);
 }
 history.scrollRestoration='manual';
 addEventListener('hashchange',render);render();
-
-
-

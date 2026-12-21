@@ -145,3 +145,27 @@ select{appearance:none;padding-right:39px;background-image:linear-gradient(45deg
 .scripts pre{margin:0;align-self:center;min-width:0;overflow:hidden;font:inherit;mask-image:linear-gradient(to right,black 84%,transparent)}
 .pin.hot div{background:radial-gradient(ellipse,#08060299,transparent 74%)}
 @media(max-width:720px){.scripts{font-size:12px;inset:-20% -26%}}
+
+/* 18 讲的光圈区域与第四章演算 */
+@media(min-width:1051px){.constellation .pin{width:16.6666%}.constellation .pin div{max-width:112%}}
+@media(min-width:721px) and (max-width:1050px){.constellation .pin{width:20%}}
+@media(max-width:720px){.constellation .pin{width:33.3333%}.constellation .pin b{font-size:14px}}
+.ref .btn{margin:0 8px 8px 0}
+.lab{margin-block:1.5em;padding:clamp(14px,3vw,28px)}
+.lab .actions{margin:18px 0 10px}
+.lab .links{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-family:var(--mono);color:var(--muted)}
+.lab .node{border:1px solid #5b5d59;color:var(--ink);border-radius:8px;padding:.2em .65em}
+.lab .walk{border-color:var(--accent)}
+.lab .hit,.lab .active,.mrow[aria-pressed=true]{background:#ff824a20;color:#ffb587;border-color:var(--accent)}
+#chain-note,.formula{font-size:16px;margin:.8em 0 0}.lab .formula{font-family:var(--mono);margin-bottom:12px}
+.work-matrix{display:flex;align-items:center;gap:clamp(6px,2.3vw,28px);font:17px var(--mono);--cell:clamp(29px,8.6vw,48px);margin:18px 0}
+.work-matrix>div{display:grid;gap:4px;text-align:center}
+.work-matrix>span{color:var(--muted)}
+.mrow,.res div,.work-matrix input{border-radius:6px;background:#111310;border:1px solid var(--stroke);line-height:40px}
+.mrow{display:flex;justify-content:space-around}
+.mrow span{width:var(--cell)}
+.mrow:hover{border-color:var(--accent)}
+.res div{min-width:calc(var(--cell) + 12px)}
+.work-matrix input{height:42px;padding:0;width:calc(var(--cell) + 12px);text-align:center;appearance:textfield}
+.work-matrix input::-webkit-inner-spin-button,.work-matrix input::-webkit-outer-spin-button{appearance:none;margin:0}
+@media(max-width:720px){.trace .code{max-height:39vh}.trace .panel{padding-top:14px}.trace .panel h2{margin-bottom:.3em}}
