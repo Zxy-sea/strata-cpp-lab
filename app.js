@@ -91,13 +91,13 @@ function courseList(include=()=>true){
         const n=i+1;if(!include(n))return '';
         const list=all.filter(q=>q.lesson===n);
         return `<a href="#lesson/${n}" class="course-row"><span class="number">${num(n)}</span>
-        <div><h3>${title} ${inFourth(n)?'<small class="focus">第四章</small>':[6,13].includes(n)?'<small class="focus">课件重点</small>':''}</h3><p class="muted">${brief[i]}</p></div>
+        <div><h3>${title} ${[6,13].includes(n)?'<small class="focus">课件重点</small>':''}</h3><p class="muted">${brief[i]}</p></div>
         <div class="row-stat">${solved(list)} / ${list.length} 题${meter(solved(list),list.length)}</div></a>`
     }).join('')}</div>`;
 }
 function course(){
     app.innerHTML=`<div class="wrap page">${heading('课程学习','C++ 程序设计',`按课件顺序学习 ${titles.length} 讲。每讲都有知识梳理、逐页索引、程序跟读和随堂练习。`)}
-    <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('chapter/4','第四章 · 静态成员与友元')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
+    <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
 }
 function home(){
     const examples=Array.from({length:56},(_,index)=>{
@@ -113,7 +113,7 @@ function home(){
     <div class="herobottom"><div class="hero-stats"><p>${titles.length} 讲<span></span>${all.length} 道练习<span></span>${tasks.length} 道编程题</p><div>移动光圈，探索课程章节</div></div>
     <button id="scroll" aria-label="向下浏览课程"><i></i><span>浏览课程</span><span>轻触岩层查看章节 · 下滑浏览目录</span></button>
     <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始学习':'继续学习','primary large')}${btn('exam','模拟自测','glass large')}</div></div></section>
-    <section id="courses" class="wrap page">${heading('课程目录','跟着课件学编程')}<div class="actions">${btn('chapter/4','第四章 · 静态成员与友元')}${btn('homework','作业与习题')}${btn('lookup','查课件')}${btn('bank/read','读程序专项')}</div>${courseList()}</section>`;
+    <section id="courses" class="wrap page">${heading('课程目录','跟着课件学编程')}<div class="actions">${btn('homework','作业与习题')}${btn('lookup','查课件')}${btn('bank/read','读程序专项')}</div>${courseList()}</section>`;
     const hero=$('.hero'), stage=$('.stage'), mask=$('.reveal');
     $('#scroll').onclick=()=>$('#courses').scrollIntoView({behavior:reduced?'instant':'smooth'});
     const pins=Array.from(document.querySelectorAll('.pin'));
