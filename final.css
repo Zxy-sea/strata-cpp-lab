@@ -1,0 +1,68 @@
+.setups{margin-top:22px}
+.mock{background:linear-gradient(115deg,#1d1e1c,#191a19 70%,#251f1a);position:relative;overflow:hidden}
+.mock>.between,.card>.between{margin-top:0}
+.mock h2,.mock .kicker{margin:0}
+.mock .kicker{font-size:12px;letter-spacing:.1em}
+.mock h2{font-size:clamp(24px,3vw,34px);font-weight:600}
+.mock-total{font-family:var(--mono);color:var(--muted)}
+.mock-total b{font-size:30px;font-weight:500;color:var(--accent)}
+.distribution{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:1px solid var(--stroke);padding-block:20px}
+.distribution label{margin:0;display:grid;gap:4px;text-align:center;justify-items:center}
+.distribution label+label{border-left:1px solid var(--stroke)}
+.distribution strong{display:flex;gap:6px;align-items:center;justify-content:center;font:22px var(--mono);height:48px}
+.distribution em{font:normal 14px "Microsoft YaHei",sans-serif;color:var(--muted)}
+.amount{width:74px;min-height:38px;line-height:36px;border-radius:9px;background:#101110;padding:0 0 0 9px;border:1px solid #ffffff30;text-align:center}
+.amount:focus{border-color:var(--accent)}
+.amount:invalid{border-color:#f59475}
+.mock .muted,.card .muted{font-size:14px}
+.exam-page>.between{margin-top:0}
+.card{padding:20px}
+.card .btn{width:100%}
+.card .grid{gap:6px;margin:7px 0 14px;grid-template-columns:repeat(7,1fr)}
+.card .slot{font:14px var(--mono);min-width:0;border-radius:8px}
+.card .sheet{max-height:58vh;overflow:auto;padding:2px 4px 2px 2px;scrollbar-width:thin;scrollbar-color:var(--stroke) transparent}
+.card .muted{margin-bottom:0}
+.paper .card{position:sticky;top:88px}
+.paper .CodeMirror{height:clamp(320px,45vh,500px)}
+#examQuestion .kicker{margin-block:12px}
+#examQuestion .stem{margin-bottom:16px}
+#examQuestion .sample .output{max-height:135px}
+#examQuestion .sample .split{gap:12px}
+#sampleResult:not(:empty){margin-top:12px}
+.mock .actions,.card .btn{margin-top:12px}
+.by-type{display:grid;grid-template-columns:1.3fr 1fr 1.5fr 1fr;gap:12px;align-items:center}
+.by-type b,.by-type strong{font-weight:500}
+.by-type strong{text-align:right;white-space:nowrap}
+.by-type .meter{margin:0}
+.grade-wait{text-align:center;padding-block:65px}
+.blank{display:inline-block;background:#ff88451f;color:#ffb881;border:1px dashed #ff924baa;border-radius:4px}
+.hint{display:block;margin:0 0 12px}
+.feedback .code,.feedback .output{white-space:pre}
+.feedback p>code{white-space:pre-wrap}
+.concept{font-size:16px;color:var(--accent);padding:10px 12px;margin:22px 0 0;border-bottom:1px solid var(--stroke);font-weight:500}
+.qrow>small{min-width:122px}
+#answers textarea{min-height:76px}
+@media(max-width:950px){
+ .paper .card{position:static}
+ .card .sheet{max-height:none}
+ .card .grid{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}
+ .distribution{grid-template-columns:repeat(3,1fr);row-gap:21px}
+ .distribution label:nth-child(4){border:none}
+}
+@media(max-width:720px){
+ .exam-page .between h2{font-size:21px;margin:0}
+ .distribution{margin-inline:-9px;row-gap:15px}
+ .distribution label{font-size:14px}
+ .distribution strong{height:38px;font-size:19px;gap:4px}
+ .amount{width:56px;padding:0;min-height:34px;line-height:32px;appearance:textfield}
+ .amount::-webkit-inner-spin-button,.amount::-webkit-outer-spin-button{appearance:none}
+ .mock-total{font-size:14px}
+ .mock-total b{font-size:21px}
+ .by-type{grid-template-columns:1.1fr 1fr 1fr;gap:6px;padding-inline:0}
+ .by-type .meter{display:none}
+ .concept{padding-inline:0}
+ .qrow>small{min-width:0}
+ #examQuestion{padding:15px}
+ .card .grid{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}
+ #examQuestion .actions>.btn{padding:7px 12px;font-size:13px}
+}

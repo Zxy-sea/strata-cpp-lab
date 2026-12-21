@@ -12,7 +12,8 @@ const inScope=(n,q)=>n===-4?inFourth(q.lesson):!n||q.lesson===n;
 const brief=['从源程序到运行结果，认识结构化与面向对象程序设计。','辨认变量名、编码、进制和不同类型的存储范围。','用格式串和输入输出流准确读写数据。','拆开优先级、类型转换和短路，跟踪变量的变化。','根据输入范围选择 if 或 switch，理解结构和联合。','从循环边界、执行顺序到嵌套与级数求和。','从下标、初始化和结束符到排序、矩阵运算。','区分按值、按地址和引用调用，判断实参是否改变。','跟踪递归的展开与返回，判断重载函数如何匹配。','在元素、行指针和地址之间转换，正确释放资源。','根据文件类型选择读写方式，理解定位和错误处理。','把属性和行为封装成类，定义并调用成员函数。','按声明顺序构造成员，推演对象的创建与销毁。','比较深浅拷贝，判断对象的资源归属和生命周期。'];
 fourth.units.forEach(([title,summary])=>{titles.push(title);brief.push(summary)});
 tasks.forEach(t=>t.type='编程');
-const all=[...questions,...tasks];
+const originalBank=[...questions,...tasks].filter(q=>!(/^(?:gap|fillprog|v\d)/.test(q.id)));
+const all=orderedBank([...questions,...tasks]);
 const byId=new Map(all.map(q=>[q.id,q]));
 const groups=[
 ['2.5 习题','8～10 题',/^2\.5/],['3.8 习题','1～7 题',/3\.8 习题/],['课件例题','1～5 题',/^课件例题/],['练习 1、2','计算器与循环',/^练习/],
@@ -40,10 +41,10 @@ function confirmAction(title,body,accept){
     modal.onclose=()=>{if(modal.returnValue==='ok')accept()};
     modal.showModal();
 }
-function record(q,ok,answer){
+function record(q,ok,answer,flush=true){
     const old=store.records[q.id]||{};
     store.records[q.id]={ok,answer,attempts:(old.attempts||0)+1,wrong:(old.wrong||0)+(ok?0:1),at:Date.now()};
-    save();
+    if(flush)save();
 }
 const passed=q=>store.records[q.id]?.ok;
 const solved=list=>list.filter(passed).length;
@@ -52,8 +53,9 @@ const meter=(n,d)=>`<div class="meter"><i style="width:${pct(n,d)}%"></i></div>`
 const solution=q=>q.options?q.options[q.answer]:[q.answer].flat()[0];
 function correct(q,answer){
     if(q.options)return q.answer===answer;
+    if(['gap105','gap115'].includes(q.id))return String(answer??'').replace(/\r/g,'').replace(/\n$/,'')===q.answer;
     const norm=s=>String(s).trim().replace(/\r/g,'').replace(/，/g,',').replace(/\s+/g,' ').replace(/\s*,\s*/g,',');
-    const clean=s=>['h49','h50','q024','q025'].includes(q.id)?norm(s).replaceAll(' ',''):norm(s);
+    const clean=s=>shortCode(q)?fragment(s):norm(s);
     return answer!=null&&[q.answer].flat().some(a=>clean(a)===clean(answer));
 }
 const sameOutput=(a,b,exact)=>{
@@ -65,7 +67,7 @@ const sameOutput=(a,b,exact)=>{
         if(v===e)return true;
         if(!decimal.test(v)||!decimal.test(e))return false;
         if(/^[+-]?\d+$/.test(v)&&/^[+-]?\d+$/.test(e))return BigInt(v)===BigInt(e);
-        return Number.isFinite(+e)&&Math.abs(+v-+e)<=1e-6*Math.max(1,Math.abs(+e));
+        return Number.isFinite(+e)&&Number.isFinite(+v)&&Math.abs(+v-+e)<=1e-6+Number.EPSILON*Math.abs(+e);
     });
 };
 const heading=(label,title,desc='')=>`<div class="heading"><p class="kicker">${esc(label)}</p><h1>${esc(title)}</h1>${desc?`<p class="muted">${esc(desc)}</p>`:''}</div>`;
@@ -96,7 +98,7 @@ function courseList(include=()=>true){
     }).join('')}</div>`;
 }
 function course(){
-    app.innerHTML=`<div class="wrap page">${heading('课程学习','C++ 程序设计',`按课件顺序学习 ${titles.length} 讲。每讲都有知识梳理、逐页索引、程序跟读和随堂练习。`)}
+    app.innerHTML=`<div class="wrap page">${heading('课程学习','C++ 程序设计',`按课件顺序学习 ${titles.length} 讲。每讲都有知识梳理、逐页索引、程序跟读和按知识点归类的随堂练习。`)}
     <div class="actions">${btn('lesson/'+store.last,store.last===1?'开始第一讲':'继续第 '+store.last+' 讲','primary')}${btn('homework','作业与习题')}${btn('lookup','查课件')}</div>${courseList()}</div>`;
 }
 function home(){
@@ -273,37 +275,38 @@ const marked=q=>store.marks.includes(q.id);
 let trail=[],backTo='bank',filter={},backScroll=0;
 function rows(list,back){
     trail=list;backTo=back;
-    return list.map((q,i)=>`<a href="#q/${q.id}" class="qrow">
-    <small>${num(i+1)}　${q.type}</small><div><b>${marked(q)?'★ ':''}${esc(q.title)}</b><small>${esc(q.source)}</small></div>
+    return list.map((q,i)=>`${back.startsWith("lesson/")&&topicOf.get(q.id)!==topicOf.get(list[i-1]?.id)?`<h3 class="concept">${esc(topicOf.get(q.id))}</h3>`:""}<a href="#q/${q.id}" class="qrow">
+    <small>${num(i+1)}　${typeName(q.type)}</small><div><b>${marked(q)?'★ ':''}${esc(q.title)}</b><small>${esc(q.source)}</small></div>
     <span class="${passed(q)?'ok':missed(q)?'bad':'muted'}">${passed(q)?'已通过':missed(q)?'待订正':'未作答'}</span></a>`).join('')||empty('暂无题目，可调整筛选或继续学习。');
 }
 function homework(){
-    app.innerHTML=`<div class="wrap page">${heading('课后练习','作业与习题','按原资料归类。部分大题已拆分，编程题补充了输入输出约定与测试数据。')}
+    app.innerHTML=`<div class="wrap page">${heading('课后练习','作业与习题','按原资料归类。部分大题已拆分，编程题补充了输入输出约定与测试数据。同知识点变式收在各讲的随堂练习中。')}
     <div class="actions">${btn('q/c406','第四章第 20 页 · 友元矩阵乘法','primary')}${btn('exam','平时测验重练')}${btn('course','课程目录')}</div>
     ${groups.map(([t,sub,reg],i)=>{
-        const list=all.filter(q=>reg.test(q.source));
+        const list=originalBank.filter(q=>reg.test(q.source));
         return `<a href="#hw/${i}" class="course-row"><span class="number">${num(i+1)}</span><div><h3>${t}</h3><p class="muted">${sub}</p></div><div class="row-stat">${solved(list)} / ${list.length} 题${meter(solved(list),list.length)}</div></a>`;
     }).join('')}</div>`;
 }
 function bank(mode,arg,restore,sub){
     const hw=mode==='hw'?groups[Number(arg)]:null,err=mode==='mistakes',prog=arg==='code',rd=arg==='read';
-    const ch4=mode==='bank'&&sub==='4';
-    const route=ch4?(prog?'bank/code/4':rd?'bank/read/4':'bank/all/4'):hw?'hw/'+Number(arg):err?'mistakes':prog?'bank/code':rd?'bank/read':'bank';
-    const f=restore&&filter.route===route?filter:{route,type:prog?'编程':rd?'读程序':'',status:'',query:'',n:ch4?-4:0};
+    const ch4=mode==='bank'&&sub==='4',fill=arg==='complete';
+    const extra=parts.find(p=>encodeURIComponent(p.type)===arg)?.type||'';
+    const route=ch4?(prog?'bank/code/4':rd?'bank/read/4':'bank/all/4'):hw?'hw/'+Number(arg):err?'mistakes':prog?'bank/code':rd?'bank/read':fill?'bank/complete':extra?'bank/'+arg:'bank';
+    const f=restore&&filter.route===route?filter:{route,type:prog?'编程':rd?'读程序':fill?'补充程序':extra,status:'',query:'',n:ch4?-4:0};
     filter=f;
-    const base=hw?all.filter(q=>hw[2].test(q.source)):err?all.filter(missed):all;
+    const base=hw?originalBank.filter(q=>hw[2].test(q.source)):err?all.filter(missed):all;
     app.innerHTML=`<div class="wrap page">${hw?'<a href="#homework" class="crumb">作业与习题</a>':''}
-    ${heading(hw?hw[1]:err?'复习':'专项练习',hw?hw[0]:err?'错题本':prog?'编程实战':rd?'读程序专项':'练习题库',err?'只列出最近一次没答对的题，订正后会自动移出。':prog?'在浏览器中编写并运行 C++17，逐组核对结果。':'按知识点练习，提交后查看答案和解析。')}
+    ${heading(hw?hw[1]:err?'复习':'专项练习',hw?hw[0]:err?'错题本':prog?'编程实战':rd?'看程序写结果专项':fill?'补充程序专项':'练习题库',err?'只列出最近一次没答对的题，订正后会自动移出。':prog?'在浏览器中编写并运行 C++17，逐组核对结果。':'按知识点练习，提交后查看答案和解析。')}
     <div class="actions filters"><input class="search" id="search" aria-label="搜索题目" placeholder="搜索题目、出处或代码" value="${esc(f.query)}">
     <select id="scope" aria-label="课程">${lessonOptions(f.n)}</select>
-    ${!prog&&!rd?`<select id="type" aria-label="题型"><option value="">全部题型</option>${['选择','判断','填空','读程序','编程'].map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select>`:''}
+    ${!prog&&!rd&&!fill?`<select id="type" aria-label="题型"><option value="">全部题型</option>${parts.map(({type:t,label})=>`<option value="${t}" ${t===f.type?'selected':''}>${label}</option>`).join('')}</select>`:''}
     <select id="status" aria-label="作答情况"><option value="">全部状态</option>${(err?['已收藏']:['未作答','已通过','待订正','已收藏','曾错过']).map(t=>`<option ${t===f.status?'selected':''}>${t}</option>`).join('')}</select></div>
-    <div class="between"><p id="count" class="muted"></p><div class="actions">${btn('homework','作业与习题')}${!rd?btn('bank/read','读程序专项'):btn('bank','全部题目')}</div></div>
+    <div class="between"><p id="count" class="muted"></p><div class="actions">${btn('homework','作业与习题')}${!fill?btn('bank/complete','补充程序专项'):''}${!rd?btn('bank/read','看程序写结果'):''}${(rd||prog||fill)?btn('bank','全部题目'):''}</div></div>
     <div id="matches"></div></div>`;
     const refresh=()=>{
         f.n=+$('#scope').value;f.query=$('#search').value;f.status=$('#status').value;f.type=$('#type')?.value??f.type;
         const list=base.filter(q=>inScope(f.n,q)&&(!f.type||q.type===f.type)&&
-            [q.source,q.question,q.title,q.code,titles[q.lesson-1],chapter(q.lesson)].join(' ').toLowerCase().includes(f.query.trim().toLowerCase())&&
+            [topicOf.get(q.id),q.source,q.question,q.title,q.code,titles[q.lesson-1],chapter(q.lesson)].join(' ').toLowerCase().includes(f.query.trim().toLowerCase())&&
             (!f.status||({'已收藏':marked(q),'待订正':missed(q),'已通过':passed(q),'未作答':!store.records[q.id],'曾错过':store.records[q.id]?.wrong})[f.status]));
         $('#count').textContent=`共 ${list.length} 题 · 已通过 ${solved(list)} 题`;
         $('#matches').innerHTML=rows(list,route);
@@ -312,7 +315,10 @@ function bank(mode,arg,restore,sub){
 }
 const written=a=>a!=null&&String(a).trim()!=='';
 const answerText=(q,a)=>!written(a)?'未作答':q.options?q.options[a]:a;
-function promptHTML(q,exam=false){return `<p class="kicker">${q.demo?q.type:q.type+"题"} · ${esc(q.source)}</p><h2>${exam?"":esc(q.title)}</h2><p class="stem">${esc(q.question)}</p>${code(q.code)}`}
+function promptHTML(q,exam=false){
+    const tag=exam?typeName(q.type):typeName(q.type)+' · '+q.source;
+    return '<p class="kicker">'+esc(tag)+'</p>'+(exam?'':'<h2>'+esc(q.title)+'</h2>')+'<p class="stem">'+esc(q.question)+'</p>'+(q.type==='补充程序'?renderBlank(q):code(q.code));
+}
 function inputs(q,v,change){
     const box=$('#answers');
     if(q.options){
@@ -322,14 +328,14 @@ function inputs(q,v,change){
             change(i);
         });
     }else{
-        box.innerHTML=`<textarea rows="${q.type==='读程序'?4:2}" aria-label="你的答案" spellcheck="false" placeholder="${q.type==='读程序'?'按程序的实际输出填写':'输入答案'}">${esc(v)}</textarea>`;
+        box.innerHTML=`<textarea rows="${q.type==='读程序'?4:2}" aria-label="你的答案" spellcheck="false" placeholder="${q.type==='读程序'?'按程序的实际输出填写':q.type==='补充程序'?'填入缺少的代码':'输入答案'}">${esc(v)}</textarea>`;
         box.firstChild.oninput=e=>change(e.target.value);
     }
 }
 function review(q,a){
     const ok=correct(q,a);
-    return `<div class="feedback ${ok?'pass':'fail'}"><b class="${ok?'ok':'bad'}">${ok?'回答正确':written(a)?'回答有误':'未作答'}</b>
-    ${ok?'':`<p>你的答案　<code>${esc(answerText(q,a))}</code></p>`}<p>参考答案　<code>${esc(solution(q))}</code></p><p>${esc(q.analysis)}</p>
+    return `<div class="feedback ${ok?'pass':'fail'}"><b class="${ok?'ok':'bad'}">${ok?'回答正确':written(a)?(q.type==='补充程序'?'与收录的写法不符':'回答有误'):'未作答'}</b>
+    ${ok?'':`<p>你的答案　<code>${esc(answerText(q,a))}</code></p>`}<p>参考答案　<code>${esc(solution(q))}</code></p><p>${esc(q.analysis)}</p>${q.type==='补充程序'?blankReview(q,a,ok):''}
     <a class="link" href="#lesson/${q.lesson}">回看第 ${q.lesson} 讲 · ${titles[q.lesson-1]}</a></div>`;
 }
 function question(q){
@@ -367,7 +373,7 @@ function coding(q){
     const check=['a10','a11','a12'].indexOf(q.id);
     $('#task').innerHTML=`<div class="split coding"><div class="panel statement">${promptHTML(q)}
     <h3>样例输入</h3>${output(q.tests[0][0])}<h3>期望输出</h3>${output(q.tests[0][1])}
-    ${q.demo?'<p class="muted">可直接运行或改写。例程只保存草稿，不计入答题成绩。</p>':`<p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，浮点误差允许 10⁻⁶（绝对或相对）。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>`}
+    ${q.demo?'<p class="muted">可直接运行或改写。例程只保存草稿，不计入答题成绩。</p>':`<p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，小数允许 10⁻⁶ 绝对误差。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>`}
     ${check<0?'':`<p class="callout">${plain(rechecks[check].slice(2))}</p>`}
     <details><summary>解题提示</summary><p>${esc(q.hint)}</p></details>
     <details><summary>${q.demo?'例程解析':'参考代码与解析'}</summary><p>${esc(q.analysis)}</p>${q.demo?'':code(q.solution)}</details>
@@ -444,19 +450,28 @@ function coding(q){
 const duration=s=>num(Math.floor(s/60))+':'+num(s%60);
 const date=t=>new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function exam(scope){
-    app.innerHTML=`<div class="wrap page">${heading('模拟自测','检验学习成果','选择、判断、填空和读程序，交卷后按知识点查看得分与解析。编程题可在编程实战单独判分。')}
+    if(!Number.isInteger(scope))scope=0;
+    app.innerHTML=`<div class="wrap page">${heading('模拟自测','检验学习成果','按题型组卷，或选择一讲练习。交卷后查看题型得分、各讲正确率和逐题解析。')}
     ${store.exam?`<div class="between panel"><b>未完成 · ${esc(store.exam.title)}</b>${btn('paper','继续答题','primary')}</div>`:''}
-    <div class="split setups"><div class="panel"><h2>随机组卷</h2><p class="muted">每题等分，满分 100 分。题目不足时取所选范围全部可用题。</p>
+    ${!scope?coverCard():btn("exam","全课程期末模拟卷")}<div class="split setups"><div class="panel"><h2>分讲自测</h2><p class="muted">随机抽取非编程题，包含补充程序。每题等分，满分 100 分。题量不足则取全部可用题。</p>
     <label>出题范围<select id="scope">${lessonOptions(scope)}</select></label>
-    <label>题目数量<select id="amount"><option>10</option><option>20</option><option>30</option><option>40</option></select></label>
+    <label>题目数量<select id="amount"><option>10</option><option>20</option><option>30</option><option>40</option><option value="999">全部</option></select></label><p id="available" class="muted"></p>
     <button class="btn primary" id="start">开始自测</button></div>
     <div class="panel"><h2>重做平时测验</h2><p class="muted">按截图顺序作答。测验 1 仅含可见的前 4 题，按百分制折算。测验 2 保留原题分值，第 24 题两空全对得分。</p>
     <button class="choice" id="first">平时测验 1　·　4 题</button>
     <button class="choice" id="second">平时测验 2　·　28 题</button>
     <a class="link" href="#progress">查看历次成绩</a></div></div></div>`;
-    function begin(title,list,orig=false){
+    function available(){
+        const n=+$('#scope').value;
+        const pool=questions.filter(q=>eligible(q)&&inScope(n,q));
+        $('#available').textContent='本次抽取 '+Math.min(pool.length,+$('#amount').value)+' / '+pool.length+' 题';
+    }
+    $('#scope').onchange=$('#amount').onchange=available;available();
+    if(!scope)wireCover(begin);
+    function begin(title,list,orig=false,weights=null){
+        if(!list.length)return notify('当前范围没有可用题目。');
         const go=()=>{
-            store.exam={title,ids:list.map(q=>q.id),weights:list.map((q,i)=>!orig?100/list.length:i<10?3:i<15?2:i<23?3:i===23?6:i<26?8:7),answers:{},start:Date.now(),pos:0};save();location.hash='paper';
+            store.exam={title,mock:!!weights,ids:list.map(q=>q.id),weights:weights||list.map((q,i)=>!orig?100/list.length:i<10?3:i<15?2:i<23?3:i===23?6:i<26?8:7),answers:{},start:Date.now(),pos:0};save();location.hash='paper';
         };
         if(store.exam)confirmAction('开始新测验？','未交卷的答题记录将被替换。',go);else go();
     }
@@ -464,66 +479,23 @@ function exam(scope){
     $('#second').onclick=()=>begin('平时测验 2',questions.slice(4,32),true);
     $('#start').onclick=()=>{
         const n=+$('#scope').value;
-        const pool=questions.filter(q=>inScope(n,q));
-        for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+        const pool=shuffle(questions.filter(q=>eligible(q)&&inScope(n,q)));
         begin(n===-4?'第四章 · 静态成员与友元':n?'第 '+n+' 讲 · '+titles[n-1]:'全课程自测',pool.slice(0,+$('#amount').value));
     };
-}
-function paper(){
-    const test=store.exam;
-    if(!test)return exam();
-    const {ids,answers,weights}=test;
-    app.innerHTML=`<div class="wrap page"><div class="between"><h2>${esc(test.title)}</h2><b id="time"></b></div><div class="split paper"><div class="panel" id="examQuestion"></div>
-    <div class="panel"><div class="between"><b>答题卡</b><small id="filled"></small></div><div class="grid">${ids.map((id,i)=>`<button class="slot">${i+1}</button>`).join('')}</div>
-    <button class="btn primary" id="finish">交卷评分</button><p class="muted">自动保存，离开页面仍计时。未答题按零分计。</p></div></div></div>`;
-    const seconds=()=>Math.floor((Date.now()-test.start)/1000);
-    const tick=()=>$('#time').textContent='已用时 '+duration(seconds());
-    const timer=setInterval(tick,1000);tick();
-    const count=()=>ids.filter(id=>written(answers[id])).length;
-    const slots=Array.from(document.querySelectorAll('.slot'));
-    function sync(){
-        slots.forEach((b,i)=>{b.classList.toggle('filled',written(answers[ids[i]]));b.classList.toggle('selected',test.pos===i)});
-        $('#filled').textContent=`已答 ${count()} / ${ids.length}`;save();
-    }
-    function show(i){
-        test.pos=i;
-        const q=byId.get(ids[i]);
-        $('#examQuestion').innerHTML=`<small>第 ${i+1} / ${ids.length} 题　·　${+weights[i].toFixed(2)} 分</small>${promptHTML(q,true)}
-        <div id="answers"></div><div class="actions"><button class="btn" id="prev" ${!i?'disabled':''}>上一题</button>
-        <button class="btn primary" id="next">${i===ids.length-1?'交卷评分':'下一题'}</button></div>`;
-        inputs(q,answers[q.id],a=>{answers[q.id]=a;sync()});sync();
-        $('#prev').onclick=()=>show(i-1);$('#next').onclick=()=>i===ids.length-1?finish():show(i+1);
-        window.scrollTo(0,0);
-    }
-    function finish(){
-        confirmAction('确认交卷？',`已答 ${count()} / ${ids.length} 题，剩余 ${ids.length-count()} 题未答。交卷后查看解析。`,()=>{
-            let points=0,hits=0;
-            ids.forEach((id,i)=>{
-                const q=byId.get(id),ok=correct(q,answers[id]);
-                if(ok){points+=weights[i];hits++}
-                record(q,ok,answers[id]);
-            });
-            const at=Date.now();
-            store.history.unshift({...test,at,seconds:seconds(),score:+points.toFixed(1),hits});
-            store.history=store.history.slice(0,30);delete store.exam;save();location.hash='report/'+at;
-        });
-    }
-    slots.forEach((b,i)=>b.onclick=()=>show(i));$('#finish').onclick=finish;show(test.pos);
-    return ()=>clearInterval(timer);
 }
 function report(at){
     const t=store.history.find(x=>x.at===at);
     if(!t)return progress();
-    const list=t.ids.map(id=>byId.get(id)),good=q=>correct(q,t.answers[q.id]);
+    const list=t.ids.map(id=>byId.get(id)),good=q=>t.verdicts?.[t.ids.indexOf(q.id)]??correct(q,t.answers[q.id]);
     const groups=Array.from(new Set(list.map(q=>q.lesson))).map(n=>{
         const section=list.filter(q=>q.lesson===n),yes=section.filter(good).length;
         return {n,yes,len:section.length};
     }).sort((a,b)=>a.yes/a.len-b.yes/b.len);
     app.innerHTML=`<div class="wrap page narrow">${heading(t.title,t.score+' / 100 分',`答对 ${t.hits} / ${list.length} 题　·　用时 ${duration(t.seconds)}　·　${date(at)}`)}
     <div class="actions">${btn('exam','再次自测','primary')}${btn('mistakes','订正错题')}${btn('progress','学习记录')}</div>
-    <h2>分讲正确率</h2>${groups.map(({n,yes,len})=>`<a class="between stat" href="#lesson/${n}"><span>${num(n)} · ${titles[n-1]}</span><span class="${yes===len?'ok':'bad'}">${yes} / ${len}　${pct(yes,len)}%</span></a>`).join('')}
+    ${scoreBreakdown(t,list,good)}<h2>分讲正确率</h2>${groups.map(({n,yes,len})=>`<a class="between stat" href="#lesson/${n}"><span>${num(n)} · ${titles[n-1]}</span><span class="${yes===len?'ok':'bad'}">${yes} / ${len}　${pct(yes,len)}%</span></a>`).join('')}
     <h2>逐题解析</h2>${list.map((q,i)=>`<details class="ref" ${good(q)?'':'open'}><summary><span class="${good(q)?'ok':'bad'}">${i+1}. ${esc(q.title)}</span><small>${good(q)?+t.weights[i].toFixed(2):0} 分</small></summary>
-    ${promptHTML(q)}${q.options?q.options.map((s,k)=>`<p>${String.fromCharCode(65+k)}. ${esc(s)}</p>`).join(''):''}${review(q,t.answers[q.id])}${btn('q/'+q.id,'重练本题')}</details>`).join('')}</div>`;
+    ${promptHTML(q)}${q.options?q.options.map((s,k)=>`<p>${String.fromCharCode(65+k)}. ${esc(s)}</p>`).join(''):''}${q.tests?programReview(q,t):review(q,t.answers[q.id])}${btn('q/'+q.id,'重练本题')}</details>`).join('')}</div>`;
 }
 function progress(){
     const done=all.filter(q=>store.records[q.id]);
