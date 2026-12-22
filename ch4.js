@@ -324,143 +324,9 @@ void Teacher::showGrade(Student& s) {
 `+teacherMain.replace('cout << s.grade() << endl;', 't.showGrade(s);'),'4','如果仅授权 assignGrade，showGrade 就不能直接读 s.gpa。','扩大授权后两个函数都能直接访问成绩。若只需读分，使用公开的 grade() 就能避免扩大授权。');
 
 
-const notes=[
-String.raw`@ 第四章 · 第 1～6 页　1.1～1.3 静态成员的需要性、使用与静态数据成员
-## 一份还是多份
-- **谁拥有数据？** 每位学生有自己的 ~name~。在 Student 类中声明 ~static int noOfStudents;~ 后，所有 Student 对象共享这一份人数。即使还没有创建任何学生，也可调用公开的 ~Student::number()~。
-- **为什么不用全局变量？** 计数本应只随学生的创建和销毁而变化。把它放在 protected 区，再通过公共函数查询，可以限制类外随意修改。
-## 声明、定义、访问
-|
-位置 || 第 3～4 页的写法 || 作用
-类内 protected 区 || ~static int noOfStudents;~ || 声明类共享的计数器
-类外实现文件 || ~int Student::noOfStudents = 0;~ || 给出一次定义和初值，省去 static
-类内 public 区 || ~static int number() { return noOfStudents; }~ || 提供公共读取入口
-主函数 || ~cout << Student::number();~ || 通过类名调用
-|
-! **课件标注**　第 4 页写明所有 Student 对象共享，调用用类名引导。第 5 页改成 public 时，~s1.noOfStudents~、~s2.noOfStudents~、~Student::noOfStudents~ 都可用。访问形式不能绕过访问权限。
-- **版本提示**　按课件，第 3 页普通静态 int 在类内写 ~static int noOfStudents = 0;~ 不合法。C++17 的 ~inline static~ 另有规则。本章练习用课件的类外定义法。
-## 读程序先画存活表
-- fn 中按顺序声明 s1、s2。每次执行构造函数加一，析构函数减一。~number()~ 只查询，不创建新学生。
-|
-事件 || 仍存活的对象 || 此处打印的数
-构造 s1 || s1 || 1
-构造 s2 || s1、s2 || 2
-fn 内查询 || s1、s2 || 2
-离开 fn，先析构 s2 || s1 || 1
-再析构 s1 || 无 || 0
-main 中查询 || 无 || 0
-|
-> **遮住表格回想**　为什么两个 2、两个 0 紧挨着？一次由构造或析构打印，一次由查询打印。题目若要写完整输出，别漏掉提示文字和换行。
-## 第 6 页列举的三种用途
-- **计数**　保存正在变化的对象个数。数的是还活着的对象，销毁后要减一。课件本例没有拷贝操作。
-- **标志**　一个对象开始写文件，其他对象也能看到“占用中”的状态。释放后才能再次申请。
-- **链表入口**　所有对象共享首指针或尾指针。下一讲的 ~pFirst~ 正是一个入口。
-@ 例程使用 C++17 标准头文件和 int main()。各页代码片段可能只展示类内或类外的一部分，可打开完整例程运行。`,
-String.raw`@ 第四章 · 第 7～15 页　1.4 静态成员函数与 1.5 this 指针
-## 先找当前对象
-|
-检查项 || 普通成员函数 || 静态成员函数
-类内声明 || ~void nsfn(int a);~ || ~static void sfn(int a);~
-当前对象 || 有隐含的 this || 无 this
-调用例 || ~obj.nsfn(3);~ || ~Sc::sfn(3);~ 或 ~obj.sfn(3);~
-读本类成员 || 可直接用当前对象的字段 || 直接读共享字段，实例字段要指定对象
-|
-- **第 8 页与上一讲分开看**　该页把 noOfStudents 初始化为 1，创建 s 时没有再加一。~s.number()~ 与 ~Student::number()~ 均输出 1。
-## 为什么第 9 页说不能，第 10 页又说能
-- 第 9 页的 ~return name;~ 缺少对象。即使用对象调用静态函数，函数体里也没有默认的 this。下面三种访问要分开判断。
-~~~
-static const char* sName(const Student& s) {
-    cout << noOfStudents << endl;  // 共享人数，合法
-    // return name;               // 哪位学生？缺少对象
-    return s.name;                 // 明确是参数 s 的姓名
-}
-~~~
-! **课件提问**　第 13 页的根本区别是有没有 this。静态成员函数仍有本类的访问权限，凭显式传入的对象、引用或指针就能访问其实例成员。
-## 查找 Jenny，先还原链表
-- **一个表头，多份后继**　~static Student* pFirst;~ 只有一份，初值为 0。每个对象有自己的 ~Student* pNext;~ 和 ~char name[40];~。第 11 页用 strncpy 后补 ~'\0'~，确保以空字符结束。
-- **头插**　先 ~pNext = pFirst;~ 保留旧链，再 ~pFirst = this;~。依次创建 Randy、Jenny、Kinsey，遍历方向恰好相反。
-- **查找**　令 pS 从 pFirst 出发，~strcmp(pS->name, pName) == 0~ 才是命中。命中返回 pS，未命中沿 ~pS = pS->pNext~ 前进，走到空指针返回 0。
-- **删除表头**　如果 ~pFirst == this~，执行 ~pFirst = pNext;~ 后立刻返回。
-- **删除中间或尾结点**　找到满足 ~pS->pNext == this~ 的前驱，再令 ~pS->pNext = pNext;~。这里右侧是被删除对象的后继。只改局部变量 pS 无法改变链。
-@ 以下可手动演练头插、查找与摘链。课件第 12 页的局部变量按逆序析构，手动删除中间结点用于检验第 11 页的另一条分支。
-{{list}}
-## this 是地址，*this 是对象
-- 构造、析构和普通非静态成员函数都可使用 ~this~。若 ~a.set(3)~ 调用 ~void set(int x)~，~this~ 指向 a。成员与形参同名时用 ~this->x = x;~。
-- **不能给 this 赋值**　课件称 this 为非左值表达式。普通成员函数里的 ~this~ 是指向本类的指针，~this = p;~ 不合法。非 const 成员函数中仍可通过 this 修改允许写的字段。
-> 记住读题顺序　先判静态，再找对象，最后检查访问权限。`,
-String.raw`@ 第四章 · 第 16～21 页　2.1 需要友元的原因与 2.2 友元的使用
-## 从公共接口读到友元
-- **题目**　让普通函数 ~Multiply(Matrix& m, Vector& v)~ 求矩阵乘列向量。第 19 页通过公有成员取数据，第 20 页要求改写为友元，直接访问两个类的受保护成员。
-|
-含义 || 公有接口版 || 获得双类授权后
-行数和列数 || ~m.SizeL()~、~m.SizeR()~ || ~m.szl~、~m.szr~
-向量长度 || ~v.Size()~ || ~v.sz~
-第 i 行、第 j 列 || ~m.Elem(i,j)~ || ~m.m[i*m.szr+j]~
-第 j 个输入分量 || ~v.Elem(j)~ || ~v.v[j]~
-第 i 个输出分量 || ~r.Elem(i)~ || ~r.v[i]~
-|
-- **为什么写成 int&**　~Elem~ 返回对应元素的引用，~ma.Elem(0,0)=1;~ 能写回底层数组。普通 int 返回值没有这个效果。用 new[] 分配的元素区由 delete[] 释放，拷贝构造需要另开空间。
-## 读程序先看维度，再看下标
-- 设矩阵是 L×R，输入向量长度必须为 R，输出长度为 L。矩阵按行存成一维数组。越过 i 行要跨过 i×R 个元素，不能拿行数 L 当步长。
-- **外层定行，内层累加**　每一行开始时只清零一次。原向量第三项为 0，可以试着改成 1，观察四个结果分别增加多少。
-{{matrix}}
-## 第 20 页课堂编程题
-- **先声明类**　若先定义 Vector，先写 ~class Matrix;~。此时函数原型可以使用 Matrix 的引用。
-- **两处授权**　下列声明在 Vector 与 Matrix 内各写一遍，两个原型须指向同一个函数。只声明在一个类中，只能获得那个类的非公开访问权限。
-~~~
-friend Vector Multiply(Matrix& m, Vector& v);
-~~~
-- **外部定义**　定义普通函数时去掉 friend，也不要写成 ~Matrix::Multiply~。先检查维度，再分配结果向量，按行累加后返回。
-~~~
-Vector r(m.szl);
-for (int i = 0; i < m.szl; ++i) {
-    r.v[i] = 0;
-    for (int j = 0; j < m.szr; ++j)
-        r.v[i] += m.m[i * m.szr + j] * v.v[j];
-}
-return r;
-~~~
-- **调用不变**　~Vector va = Multiply(ma, ve);~。普通友元函数不带授权类的 this，靠参数确定处理哪个矩阵、哪个向量。
-! **易错**　friend 可以放在不同访问区，授权效果相同。课件按“类内声明、类外定义”组织，练习也用此写法。直接访问绕过 Elem 的越界检查，必须自己保证行列范围正确。
-> **手算核对**　输入向量为 (2,1,0)，每一行的前两项按 2 倍和 1 倍相加。结果是 4、1、3、4。`,
-String.raw`@ 第四章 · 第 22～24 页　成员函数作友元与友类
-## 谁把什么权限给了谁
-- 第 23 页要让教师改分，成绩 ~gpa~ 是学生的 protected 数据。授权语句写在拥有成绩的 **Student** 里，获权的函数属于 **Teacher**。
-|
-Student 中的声明 || 可直接访问 Student 非公开成员的范围
-~friend void Teacher::assignGrade(Student& s);~ || 只授予匹配的这一个教师成员函数
-~friend class Teacher;~ || Teacher 的所有成员函数
-|
-## 交叉声明，按依赖关系写四步
-- **① 前向声明 Student**　让编译器先认识类名。此时可以声明 ~Student*~、~Student&~，还不知道对象布局和 gpa 成员。
-- **② 定义 Teacher**　在 public 区先声明 assignGrade。~Student* pList[100];~ 是 100 个指针，不会构造 100 名学生。
-- **③ 定义 Student**　现在编译器已知道 Teacher 的成员函数原型，可精确写出带作用域符的 friend 声明。
-- **④ 写函数体**　此时才能访问学生对象里的 gpa。
-~~~
-class Student;
-class Teacher {
-public:
-    void assignGrade(Student& s);
-};
-class Student {
-    friend void Teacher::assignGrade(Student& s);
-protected:
-    float gpa;
-};
-void Teacher::assignGrade(Student& s) {
-    s.gpa = 4.0;
-}
-~~~
-! **课件校对**　第 22 页写的是 ~assignGrades(Students& s)~，第 23 页写的是 ~assignGrade(Student& s)~。本章示例按第 23 页统一单数拼写，并补齐分号。两种拼写混用会导致声明不匹配。
-## 判断能不能改、改的是谁
-- **有没有权限**　~Teacher::assignGrade~ 仍是 Teacher 的成员函数，拥有指向该教师的 this。它凭友元关系访问 s.gpa。其他教师成员函数不会因这个单独声明自动获权。
-- **是不是原对象**　修改原学生要传引用。若各处一致改为按值传递，只会改变形参副本。只有引用却没有访问权，仍不能直接写 protected 数据。
-- **权限是否过大**　若确实需要教师类的所有成员函数都访问学生内部数据，再考虑整类授权。授权从 Student 指向 Teacher，不会自动反向。写友类时不必在 Student 中逐个列出教师成员函数。
-> 第 24 页的取舍　友元能方便跨类编程，也可能减少重复的接口调用，但会降低封装性。只需改分时，单独授权一个成员函数通常就够了。`
-];
 window.fourth={units,demos,first:15,pageCount:pages.length};
 window.atlas.push(...pages);
-window.summaries.push(...notes);
+
 })();
 
 
@@ -488,8 +354,8 @@ function fourthExample(id){
 }
 function listDemo(el){
     const names=['Randy','Jenny','Kinsey'];
-    let chain=names.slice().reverse(),message='第 12 页原例，最后构造的 Kinsey 位于表头。',path=[],found='';
-    el.innerHTML=`<p class="kicker">第 10～12 页 · 动手改链</p>
+    let chain=names.slice().reverse(),message='最后构造的 Kinsey 位于表头。',path=[],found='';
+    el.innerHTML=`<p class="kicker">动手修改链表</p>
         <div class="links" id="chain"></div><div class="actions"><select id="person" aria-label="选择学生">${names.map(s=>'<option>'+s+'</option>').join('')}</select>
         <button class="btn primary" data-do="find">查找</button><button class="btn" data-do="del">摘除</button>
         <button class="btn" data-do="add">头插</button><button class="btn" data-do="reset">还原</button></div>
@@ -521,11 +387,11 @@ function listDemo(el){
 }
 function matrixDemo(el){
     const rows=[[1,2,3],[0,1,2],[1,1,3],[1,2,1]],base=[2,1,0];let i=0;
-    el.innerHTML=`<p class="kicker">第 19 页 · 矩阵乘列向量</p><p>点选矩阵的一行查看计算过程。可把向量中的整数改为 −9 到 9。</p>
+    el.innerHTML=`<p class="kicker">矩阵乘列向量</p><p>点选矩阵的一行查看计算过程。可把向量中的整数改为 −9 到 9。</p>
         <div class="work-matrix"><div>${rows.map((row,k)=>`<button class="mrow" aria-label="下标为 ${k} 的行">${row.map(x=>'<span>'+x+'</span>').join('')}</button>`).join('')}</div>
         <span>×</span><div>${base.map((v,j)=>`<input type="number" aria-label="向量下标 ${j}" min="-9" max="9" step="1" value="${v}">`).join('')}</div>
         <span>=</span><div class="res"></div></div>
-        <p class="formula" aria-live="polite"></p><button class="btn">还原课件数据</button>`;
+        <p class="formula" aria-live="polite"></p><button class="btn">还原数据</button>`;
     const inputs=Array.from(el.querySelectorAll('input')),buttons=Array.from(el.querySelectorAll('.mrow')),result=el.querySelector('.res'),math=el.querySelector('.formula');
     function show(){
         buttons.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
