@@ -4,7 +4,7 @@ function studyArticle(n){
     const toc=document.createElement('details');
     toc.className='lesson-outline';
     toc.open=window.innerWidth>=960;
-    toc.innerHTML=`<summary>本讲要点 · ${chapters.length}</summary><div>${chapters.map((s,i)=>`<button type="button" data-section="${i}"><small>${num(i+1)}</small>${esc(s.textContent)}</button>`).join('')}</div>`;
+    toc.innerHTML=`<summary>本讲要点 · ${chapters.length}</summary><div>${chapters.map((s,i)=>`<button type="button" data-section="${i}"><small>${num(i+1)}</small><span class="outline-title">${esc(s.textContent)}</span></button>`).join('')}</div>`;
     const reader=document.createElement('div');
     reader.className='lesson-layout';
     el.before(reader);reader.append(toc,el);
@@ -18,7 +18,11 @@ function studyArticle(n){
     const mark=()=>{
         let k=0;
         chapters.forEach((h,i)=>{if(h.getBoundingClientRect().top<150)k=i});
-        tabs.forEach((b,i)=>b.classList.toggle('reading',i===k));
+        tabs.forEach((b,i)=>{
+            b.classList.toggle('reading',i===k);
+            if(i===k)b.setAttribute('aria-current','location');
+            else b.removeAttribute('aria-current');
+        });
     };
     mark();window.addEventListener('scroll',mark,{passive:true});
     if(n===3)formatDemo();
@@ -82,6 +86,9 @@ function reviewRun(n,id){
     const items=session.ids.map(s=>byId.get(s)).filter(q=>q?.lesson===n);
     const current=items.find(q=>q.id===id);
     if(!current){
+        if(Joy.enabled()&&id==='done'){
+            lesson(n,'practice');Joy.show(n,items.length,true);return;
+        }
         const remaining=wrongIn(n);
         app.innerHTML=`<div class="wrap page narrow">${heading('第 '+num(n)+' 讲 · 错题重练',remaining.length?'本讲还有 '+remaining.length+' 道错题':'本讲错题已全部订正','本轮 '+items.length+' 道，已订正 '+solved(items)+' 道。跳过或仍未答对的题会保留。')}
         <div class="actions">${retryButton(n,true)}${btn('lesson/'+n+'/practice','返回随堂练习')}${btn('lesson/'+n,'复习知识点')}</div></div>`;

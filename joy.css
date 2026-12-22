@@ -1,0 +1,118 @@
+
+.ore-mask{position:fixed;z-index:150;inset:0;display:grid;place-items:center;overflow:auto;padding:20px 8px;box-sizing:border-box;color:#fff7ec;background:radial-gradient(ellipse 62% 65% at 62% 43%,#36181059,#030505be);backdrop-filter:blur(7px);animation:ore-in .35s ease both;isolation:isolate}
+.ore-card{position:relative;isolation:isolate;width:min(860px,97vw);font-family:"Microsoft YaHei",system-ui,sans-serif;font-size:clamp(13px,1.8vw,17px);filter:drop-shadow(0 22px 27px #000b);animation:ore-up .58s cubic-bezier(.16,.84,.26,1.15) both}
+.ore-body{position:absolute;inset:0;z-index:-3;overflow:hidden;clip-path:polygon(0% 38%,4% 24%,10% 14%,13% 13%,16% 9%,23% 9.5%,27% 7%,37% 7.5%,43% 4%,50% 5%,55% 3%,60% 5%,66% 4%,73% 6%,83% 4%,90% 10%,95% 23%,98% 43%,96% 47%,100% 65%,95% 76%,94% 79%,89% 82%,85% 91%,77% 95%,69% 93%,63% 96%,58% 95%,49% 98%,39% 96%,33% 98%,28% 95%,21% 95%,10% 90%,5% 78%,5.6% 74%,2% 65%,3% 59%);background:#171614}
+.ore-body:before,.ore-body:after{content:"";position:absolute;inset:0}
+.ore-body:before{background:var(--texture) center/cover no-repeat;filter:brightness(1.6) saturate(.68);opacity:.83;transform:scale(1.17) rotate(-3deg)}
+.ore-body:after{background:radial-gradient(ellipse 51% 52% at 33% 50%,#171716 8%,#191917f5 51%,#18181777 82%,transparent 99%),radial-gradient(ellipse 27% 46% at 79% 55%,#ff690f65,transparent 92%),linear-gradient(165deg,#aa866b48,transparent 38%,#04050712 65%,#150e0a7a)}
+.ore-relief{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+.ore-mag{position:absolute;width:41%;height:auto;top:43%;right:3.3%;transform:translateY(-50%);pointer-events:none;overflow:visible;z-index:-1}
+.ore-mag .ore-cluster{transform-origin:48% 80%;animation:ore-rise .72s cubic-bezier(.17,.78,.18,1.17) both}
+.ore-mag .ore-shine{animation:ore-twinkle 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ore-mag .ore-glass{animation:ore-glow 4.8s ease-in-out infinite}
+.ore-spark{position:absolute;width:3px;height:3px;pointer-events:none;top:52%;left:76%;background:#ffd3a1;box-shadow:0 0 7px #ff942c;animation:ore-dust 3.6s ease-out infinite}
+.ore-copy{position:relative;margin-left:12%;width:52%;padding:clamp(80px,10vw,101px) 0 clamp(80px,10vw,102px);text-align:left}
+.ore-copy .ore-cap{display:flex;gap:12px;align-items:center;color:#ffad6c;letter-spacing:.12em;font-size:.8em;white-space:nowrap;font-weight:500}
+.ore-cap:before{content:"";height:1px;width:33px;background:currentColor}
+.ore-copy h2{width:max-content;max-width:100%;margin:.12em 0 .07em -.02em;line-height:1.2;letter-spacing:.04em;font-size:clamp(40px,8.15vw,76px);font-weight:400;font-family:"STXingkai","华文行楷","FZShuTi","STKaiti",KaiTi,"Kaiti SC","Songti SC",serif;transform:rotate(-3deg) skewX(-4deg);transform-origin:left bottom;color:#fff0d9;text-shadow:0 2px 1px #5d3214,0 0 19px #ff802929;white-space:nowrap}
+.ore-copy p{font-size:.96em;line-height:1.75;color:#d8d4cd;margin:.7em 0 1.45em;letter-spacing:.03em}
+.ore-copy p strong{font:italic 1.45em/1 Georgia,serif;color:#ffb775}
+.ore-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.ore-actions button,.ore-dismiss{font:inherit;color:inherit;line-height:1.2;cursor:pointer;transition:transform .18s,filter .2s,background .22s}
+.ore-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:12px 16px;background:#272624e0;border:1px solid #fff3;border-radius:26px;color:#e8e3db;font-size:.86em;white-space:nowrap}
+.ore-actions button:first-child{color:#311b0c;background:linear-gradient(105deg,#ffc080,#ff894d);border-color:#ffab6a;font-weight:600;box-shadow:0 4px 22px #e8722021}
+.ore-actions button:hover,.ore-dismiss:hover{transform:translateY(-2px);filter:brightness(1.18)}
+.ore-dismiss{position:absolute;top:6%;right:3%;display:grid;place-items:center;height:35px;width:35px;border:1px solid #ffffff30;border-radius:50%;background:#171716ba;color:#e5dfda;font-size:21px;padding:0 0 2px}
+.ore-actions :focus-visible,.ore-dismiss:focus-visible{outline:2px solid #ffb46f;outline-offset:4px}
+@keyframes ore-in{from{opacity:0}}
+@keyframes ore-up{from{opacity:0;transform:translateY(26px) scale(.91) rotate(-2deg)}}
+@keyframes ore-rise{0%,16%{opacity:0;transform:translateY(22px) scale(.55) rotate(-9deg)}}
+@keyframes ore-glow{50%{filter:brightness(1.23)}}
+@keyframes ore-twinkle{0%,100%{opacity:.18;transform:scale(.42) rotate(0deg)}24%{opacity:1;transform:scale(1.15) rotate(50deg)}62%{opacity:.28;transform:scale(.61) rotate(84deg)}}
+@keyframes ore-dust{0%{opacity:0;transform:translate(0,0)}17%{opacity:.95}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(230deg)}}
+@media(max-width:760px){
+.ore-copy{margin-left:10.5%;width:56%}.ore-actions{gap:6px}.ore-actions button{padding:10px 12px;min-height:39px;font-size:13px}
+}
+@media(max-width:580px){
+.ore-card{width:min(460px,97vw)}
+.ore-body{clip-path:polygon(0 31%,5% 19%,16% 11%,27% 9%,33% 6%,48% 8%,63% 5%,80% 9%,90% 15%,97% 27%,96% 34%,100% 55%,95% 76%,96% 84%,89% 91%,74% 97%,63% 95%,53% 98%,37% 96%,27% 98%,12% 92%,7% 85%,8% 78%,3% 61%,4% 54%)}.ore-body:after{background:radial-gradient(ellipse 61% 53% at 48% 60%,#191917 28%,#191917e8 65%,transparent),radial-gradient(ellipse 35% 20% at 52% 22%,#ff7e366b,transparent)}
+.ore-mag{width:51%;right:24.5%;top:18%}.ore-copy{margin:0 auto;width:82%;padding:clamp(145px,41vw,185px) 0 65px;text-align:center}
+.ore-copy h2{margin:.12em auto 0;font-size:clamp(42px,13vw,60px)}.ore-copy .ore-cap,.ore-actions{justify-content:center}.ore-cap:before{display:none}
+.ore-actions{gap:7px}.ore-actions button{font-size:13px;min-height:37px;padding:10px 12px}.ore-copy p{font-size:14px;line-height:1.55;margin-bottom:15px}
+.ore-spark{left:50%;top:26%}.ore-dismiss{right:4%;top:7%}
+}
+@media(max-width:435px){.ore-actions{max-width:225px;margin:auto}.ore-actions button:first-child{width:100%}.ore-actions button:not(:first-child){flex:1}}
+@media(prefers-reduced-motion:reduce){.ore-mask,.ore-card,.ore-mask *{animation:none!important}.ore-spark{display:none}}
+
+.ore-card{width:min(620px,96vw);font-size:14px}
+.ore-copy{padding:65px 0 67px;margin-left:11%;width:64%}
+.ore-copy h2{font-size:clamp(36px,7.3vw,56px)}
+.ore-copy p{margin:.62em 0 1.25em}
+.ore-actions{gap:6px}
+.ore-actions button{min-height:36px;padding:9px 12px;font-size:13px}
+.ore-mag{width:35%;right:4%;top:39%}
+.ore-dismiss{width:32px;height:32px;top:3%;right:1%}
+
+.ore-award{width:min(397px,96vw)}
+.ore-award .ore-body{clip-path:polygon(16% 13%,36% 10%,50% 13%,59% 10%,74% 12%,86% 10%,96% 25%,100% 53%,96% 79%,82% 90%,62% 95%,48% 98%,24% 94%,8% 86%,2% 71%,0% 42%,6% 22%);background:#282424}
+.ore-award .ore-body:after{background:radial-gradient(ellipse 60% 48% at 50% 66%,#211e19 33%,#211e19f2 72%,transparent),radial-gradient(ellipse 46% 31% at 50% 27%,#fd863084,transparent)}
+.ore-award .ore-copy{width:91%;text-align:center;margin:auto;padding:135px 0 62px}
+.ore-award .ore-copy h2{margin:.12em auto 0;color:#ffe7ba;font-size:clamp(40px,12vw,48px)}
+.ore-award .ore-copy p{margin:.45em 0 1.13em}
+.ore-award .ore-cap:before,.ore-award .ore-relief,.ore-award .ore-mag{display:none}
+.ore-award .ore-cap,.ore-award .ore-actions{justify-content:center}
+.ore-award .ore-cap{color:#ffbb85}
+.ore-award .ore-spark{left:50%;top:30%}
+.ore-award .ore-actions button{padding-inline:10px}
+.ore-flag{position:absolute;width:69%;left:15.5%;bottom:calc(100% - 129px);overflow:visible;z-index:-1;pointer-events:none}
+.ore-flag .joy-leap{transform-origin:46% 75%;animation:joy-leap 1.05s cubic-bezier(.24,.7,.33,1) both}
+.ore-flag .joy-wave{transform-origin:177px 101px;animation:joy-wave 2.6s ease-in-out infinite}
+.ore-flag .joy-chip{transform-box:fill-box;transform-origin:center;animation:joy-chip 1.05s ease-out both}
+.ore-flag .joy-shimmer{transform-box:fill-box;transform-origin:center;animation:ore-twinkle 2.1s ease-in-out infinite}
+@keyframes joy-leap{0%,12%{opacity:0;transform:translateY(51px) scale(.51,.33)}24%{opacity:1}51%{transform:translateY(-13px) rotate(4deg) scale(.97,1.05)}72%{transform:translateY(2px) rotate(-4deg) scale(1.03,.96)}89%{transform:translateY(-3px) rotate(1deg)}}
+@keyframes joy-wave{0%,100%{transform:rotate(-4deg)}45%{transform:rotate(5deg)}61%{transform:rotate(2deg)}}
+@keyframes joy-chip{0%,15%{opacity:0;transform:translate(var(--dx),28px) scale(.5) rotate(-45deg)}50%{opacity:1;transform:translateY(-14px) rotate(24deg)}}
+.joy-burst{display:flex;align-items:center;position:fixed;z-index:149;right:max(20px,4vw);bottom:max(30px,6vh);pointer-events:none;gap:0;filter:drop-shadow(0 8px 11px #0006);animation:joy-fly 3.65s both;isolation:isolate}
+.joy-face{width:111px;height:auto;position:relative;overflow:visible;z-index:1;animation:joy-hop 1.3s cubic-bezier(.2,.7,.4,1) .2s 2;transform-origin:50% 94%}
+.joy-message{background:linear-gradient(113deg,#30291f,#1e201f);border:1px solid #ffc89055;border-radius:12px 35px 35px 12px;padding:8px 23px 10px 32px;margin-left:-26px;white-space:nowrap;font:13px/1.25 "Microsoft YaHei",system-ui,sans-serif;color:#eae1d1}
+.joy-message b{display:block;color:var(--joy);font:normal 27px/1.15 "STXingkai",KaiTi,serif;transform:rotate(-3deg);margin-bottom:4px}
+.joy-message strong{font:italic bold 32px/1 Georgia,serif}
+.joy-face .joy-blink{animation:joy-blink 1.9s ease infinite;transform-origin:center;transform-box:fill-box}
+.joy-face .joy-star{transform-origin:center;transform-box:fill-box;animation:ore-twinkle 1.5s ease-in-out infinite}
+.joy-burst i{position:absolute;left:21%;top:47%;background:var(--joy);width:5px;height:8px;animation:ore-dust 1.45s ease infinite;z-index:-1}
+
+@keyframes joy-fly{0%,100%{opacity:0;transform:translateY(17px) scale(.88)}12%,86%{opacity:1;transform:none}}
+@keyframes joy-hop{0%,62%,100%{transform:none}18%{transform:translateY(-16px) rotate(-9deg)}31%{transform:scale(1.07,.92)}44%{transform:translateY(-5px) rotate(6deg)}}
+@keyframes joy-blink{0%,36%,45%,100%{transform:scaleY(1)}40%{transform:scaleY(.1)}}
+@media(max-width:580px){
+.ore-card{width:min(375px,95vw)}.ore-mag{width:43%;right:28.5%;top:18%}
+.ore-copy,.ore-award .ore-copy{padding:132px 0 56px;margin:auto;width:88%}
+.ore-copy h2{font-size:44px}.ore-copy p{font-size:13px}
+.ore-flag{bottom:calc(100% - 125px)}
+.joy-burst{right:12px;bottom:24px}.joy-face{width:89px}.joy-message{font-size:12px;padding-right:17px}.joy-message b{font-size:23px}
+}
+@media(max-height:510px) and (min-width:581px){
+.ore-copy{padding-block:48px}.ore-award{width:365px}.ore-award .ore-copy{padding:105px 0 44px}.ore-flag{width:56%;left:22%;bottom:calc(100% - 104px)}.ore-award .ore-copy h2{font-size:40px}
+}
+@media(prefers-reduced-motion:reduce){.joy-burst,.joy-burst *{animation:none!important}.joy-burst i{display:none}}
+
+
+.ore-gem{position:absolute;display:block;z-index:2;width:45%;right:-1%;top:42%;transform:translateY(-50%);cursor:grab;padding:0;border:0;line-height:0;background:none;filter:drop-shadow(0 9px 10px #170b04b0);clip-path:ellipse(40% 49% at 50% 50%)}
+.ore-gem canvas{display:block;width:100%;aspect-ratio:360/264}
+.ore-gem:active{cursor:grabbing}.ore-gem:focus-visible{background:radial-gradient(closest-side,#ffb94166,transparent)}
+.ore-card .ore-dismiss{z-index:5}
+.ore-award .ore-body{clip-path:polygon(0 30%,7% 18%,8% 12%,19% 8%,24% 3%,37% 5%,47% 10%,60% 6%,65% 8%,81% 4%,92% 11%,93% 16%,99% 24%,97% 34%,100% 44%,97% 57%,99% 72%,93% 81%,92% 88%,76% 96%,67% 94%,57% 99%,40% 97%,31% 94%,24% 96%,12% 92%,10% 86%,4% 81%,2% 71%,4% 60%,0% 50%,2% 44%)}
+.ore-award .ore-body:before{opacity:1;filter:saturate(.68) brightness(1.75)}
+.ore-award .ore-body:after{background:radial-gradient(ellipse 63% 47% at 50% 64%,#1e1b17 27%,#201d19fc 59%,#1a1715a8 76%,transparent),radial-gradient(ellipse 49% 29% at 50% 24%,#fb82296b,transparent)}
+@media(max-width:580px){.ore-gem{width:60%;max-width:222px;left:50%;top:16%;transform:translate(-50%,-50%)}}
+@media(max-height:500px) and (min-width:581px){.ore-gem{width:38%;right:3%}}
+
+
+html:has(.joy-dialog[open]){overflow:hidden}
+dialog.joy-dialog{position:fixed;inset:0;max-width:none;max-height:none;margin:0;width:100%;height:100%;background:transparent;border:0;padding:0;border-radius:0;overflow:hidden}
+dialog.joy-dialog::backdrop{background:transparent;backdrop-filter:none}
+.joy-dialog .ore-mask{overscroll-behavior:contain}
+.joy-dialog .ore-dismiss{z-index:4}
+.joy-dialog .ore-actions{margin:0}
+@media(max-width:435px){.joy-dialog .ore-actions{margin:auto}}
+#joySwitch[aria-pressed=true]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:9px}

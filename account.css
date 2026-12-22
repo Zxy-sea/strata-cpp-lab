@@ -1,0 +1,11 @@
+.right{gap:12px}.user{display:inline-flex;align-items:center;gap:7px;color:#f2efe8;font-size:14px;border:1px solid #ffffff3d;border-radius:28px;padding:8px 17px;background:#141614aa;white-space:nowrap}
+.user span{max-width:92px;overflow:hidden;text-overflow:ellipsis}.user:hover,.user.active{border-color:#ff985f;color:#ffb18a}
+.user.online i,.user.pending i{width:7px;height:7px;background:#94dfab;border-radius:50%;display:block}.user.pending i{background:#ffab67}
+.user-page{max-width:680px}.user-page .kicker{margin:0}.user-page h1{font-size:clamp(24px,4vw,34px);margin:12px 0 18px}
+.sync-box{background:radial-gradient(ellipse at 96% 0,#8c483035,transparent 56%),var(--panel)}.user-chip{color:#ffad7e;font-size:14px}
+.sync-line{padding:16px 0;border-block:1px solid var(--stroke);display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px;gap:10px}
+.sync-line b{color:#ffac78;font-size:23px;font-weight:500}
+#cloudMessage{color:#ffbd8d;font-size:14px}.sync-box details{margin:24px 0 10px}
+@media(max-width:1080px){nav a{padding-inline:10px}.right{gap:7px}.user{padding-inline:12px}.user span{max-width:64px}}
+@media(max-width:720px){.user{padding:6px 11px;font-size:13px}.right .hamburger{margin-left:0;width:32px}.right .profile{padding-inline:12px}.user span{max-width:56px}}
+@media(max-width:365px){.right{gap:4px}.right .profile{padding-inline:9px}.user{padding:5px 9px}.user span{max-width:46px}}
