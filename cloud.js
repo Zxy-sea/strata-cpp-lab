@@ -1,31 +1,19 @@
 'use strict';
-// Local guest data is never used as account data until the learner explicitly merges it.
 const Cloud=(()=>{
- const guest='strata-cpp-v1',identityKey=guest+':account',prefix='zxy-cpp-progress-v1-',blk='zxy-cpp-chunk-';
+ const guest='strata-cpp-v1',identityKey=guest+':zxy',api='https://zxy-cpp-account.zhengxinyu811.workers.dev';
  const read=(k,def=null)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
  const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
- let profile=read(identityKey),loading=null,version=0,busy=null,timer=null,state='本机记录',notice='',pending=false;
+ let profile=read(identityKey),version=0,busy=null,timer=null,state='本机记录',notice='',pending=false;
  const blank=()=>({records:{},drafts:{},marks:[],history:[],read:[],last:1});
- const slot=()=>profile?guest+':profile:'+profile.id:guest;
+ const slot=()=>profile?guest+':zxy-data:'+profile.id:guest;
  const local=()=>({...blank(),...read(slot(),{})});
  let baseline=local();
- function sdk(){
-   if(window.puter?.auth)return Promise.resolve(window.puter);
-   if(loading)return loading;
-   loading=new Promise((resolve,reject)=>{
-      const s=document.createElement('script');s.src='https://js.puter.com/v2/';s.async=true;s.referrerPolicy='origin';
-      const failure=()=>{loading=null;s.remove();reject(Error('登录服务暂不可用，请稍后重试。'))};
-      const limit=setTimeout(failure,16000);
-      s.onload=()=>{clearTimeout(limit);if(!window.puter?.auth)return failure();resolve(window.puter)};
-      s.onerror=()=>{clearTimeout(limit);failure()};
-      document.head.append(s);
-   });return loading;
- }
- function userInfo(u){
-    if(!u||!u.username||u.is_temp||u.is_temporary)throw Error('请使用正式 Puter 账号登录。');
-    return {id:String(u.uuid||u.uid||u.username),name:u.username};
- }
- function sameUser(p){return p&&read(identityKey)?.id===p.id&&profile?.id===p.id}
+
+ const count=s=>Object.keys(s?.records||{}).length;
+ const guestData=()=>read(guest,blank());
+ const snapshot=guest+':v13-snapshot';
+ let dialog,frameTimeout,needsLogin=false;
+ function sameUser(p){return p&&read(identityKey)?.token===p.token&&profile?.token===p.token}
  function meta(s){
     const m=s.stamps??={};m.drafts??={};m.marks??={};
     for(const k of s.marks||[])m.marks[k]??=1;
@@ -73,34 +61,11 @@ const Cloud=(()=>{
     const encoded=btoa(raw);
     return {zip,text:encoded};
  }
- async function unpack(kv,doc){
-    if(!doc||doc.format!==1)throw Error('不支持的云端记录版本。');
-    let raw=doc.text;
-    if(doc.chunks){
-        if(doc.chunks.length>64||doc.chunks.some(k=>!k.startsWith(blk)))throw Error('云端分片异常。');
-        const xs=await Promise.all(doc.chunks.map(k=>kv.get(k)));
-        if(xs.some(x=>typeof x!=='string'))throw Error('云端同步尚未完成，请稍后重试。');
-        raw=xs.join('');
-    }
-    const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
-    const body=doc.zip?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(bytes);
-    return await body.json();
- }
- async function put(kv,name,data,old){
-    const {zip,text}=await pack(data);
-    const doc={format:1,zip};
-    async function saveEntry(k,v){
-      if(await kv.set(k,v,{disableSharing:true})!==true)throw Error('云端写入失败。');
-    }
-    if(text.length<235000)doc.text=text;
-    else{
-      doc.chunks=[];const id=crypto.randomUUID();
-      for(let i=0;i<text.length;i+=235000){
-        const k=blk+id+'-'+i;await saveEntry(k,text.slice(i,i+235000));doc.chunks.push(k);
-      }
-    }
-    await saveEntry(name,doc);
-    if(old?.chunks)for(const k of old.chunks)if(k.startsWith(blk))kv.del(k).catch(()=>{});
+
+ async function unpack(doc){
+   const bytes=Uint8Array.from(atob(doc.text),c=>c.charCodeAt(0));
+   const body=doc.zip?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(bytes);
+   return Backup.clean(await body.json());
  }
  function cache(){
     write(slot(),store);
@@ -124,160 +89,191 @@ const Cloud=(()=>{
    clearTimeout(timer);timer=setTimeout(()=>sync(),ms);
  }
  function saveLocal(){
-    if(profile&&!sameUser(profile))return;
+    if(profile?!sameUser(profile):read(identityKey))return;
     changed(store,baseline);
+    if(!profile&&count(baseline)&&!read(snapshot)){try{write(snapshot,baseline)}catch{}}
     if(JSON.stringify(store)===JSON.stringify(baseline))return;
     cache();version++;
     if(profile){pending=true;if(!profile.dirty){profile.dirty=true;write(identityKey,profile)}status('等待同步');schedule()}
  }
+
+ async function request(who,path,method='GET',body){
+    const headers={Authorization:'Bearer '+who.token};
+    if(body)headers['Content-Type']='application/json';
+    const res=await fetch(api+path,{method,headers,body:body&&JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(24000)});
+    if(!res.ok)throw Error(String(res.status));
+    return res.json();
+ }
  async function run(){
-    const who=profile;
-    if(!sameUser(who))return false;
-    const api=await sdk();
-    if(!api.auth.isSignedIn()||userInfo(await api.auth.getUser()).id!==who.id)throw Error('SESSION');
-    const rows=await api.kv.list(prefix,true);
-    if(!Array.isArray(rows))throw Error('读取云端失败。');
-    const documents=await Promise.all(rows.map(x=>unpack(api.kv,x.value)));
-    if(!sameUser(who))return false;
-    const combined=structuredClone(store);
-    for(const other of documents)merge(combined,other);
-    const different=JSON.stringify(combined)!==JSON.stringify(store);
-    if(different&&['#paper','#q/','#review/','#example/'].some(path=>location.hash.startsWith(path))){
-       const current=store.exam;
-       if(current&&combined.exam?.start===current.start&&JSON.stringify(current)===JSON.stringify(combined.exam))combined.exam=current;
-       if(location.hash==='#paper'&&JSON.stringify(combined.exam)!==JSON.stringify(current)){
-         status('待合并','另一台设备更新了试卷，请先离开答题页后同步。');return false;
-       }
-    }
-    if(different){
-      store=combined;cache();
-      if(['#progress','#home','#marks','#mistakes','#course'].includes(location.hash))render();
-    }
-    const v=version;
-    let device=read(guest+':device');if(!device){device=crypto.randomUUID();write(guest+':device',device)}
-    const name=prefix+device,own=rows.find(r=>r.key===name);
-    if(!own||pending||different||who.dirty){
-        if(!sameUser(who))return false;
-        await put(api.kv,name,combined,own?.value);
-    }
-    if(!sameUser(who))return false;
-    if(v!==version){schedule(200);return false}
-    who.at=Date.now();who.dirty=false;write(identityKey,who);
-    pending=false;status('已同步');
-    if($('#cloudCount'))$('#cloudCount').textContent=Object.keys(store.records).length;
-    return true;
+   const who=profile;
+   if(!sameUser(who))return false;
+   const remote=await request(who,'/progress');
+   if(remote.id!==who.id)throw Error('401');
+   const other=remote.data?await unpack(remote.data):null;
+   if(!sameUser(who))return false;
+   const data=structuredClone(store);
+   if(other)merge(data,other);
+   if(JSON.stringify(data)!==JSON.stringify(store)){
+     if(location.hash==='#paper'&&JSON.stringify(data.exam)!==JSON.stringify(store.exam)){
+       status('待合并','请离开当前试卷后同步。');return false;
+     }
+     if(store.exam&&JSON.stringify(data.exam)===JSON.stringify(store.exam))data.exam=store.exam;
+     store=data;cache();
+     if(['#progress','#marks','#mistakes','#course'].includes(location.hash))render();
+   }
+   const v=version;
+   if(!other||JSON.stringify(other)!==JSON.stringify(data)){
+      const packed=await pack(data);
+      if(!sameUser(who))return false;
+      await request(who,'/progress','PUT',{id:who.id,revision:remote.revision,data:packed});
+   }
+   if(!sameUser(who))return false;
+   if(v!==version){schedule(300);return false}
+   who.at=Date.now();who.dirty=false;write(identityKey,who);pending=false;
+   needsLogin=false;status('已同步');
+   if($('#cloudCount'))$('#cloudCount').textContent=count(store);
+   return true;
  }
  function sync(){
     if(!profile)return Promise.resolve(false);
     if(busy)return busy;
     clearTimeout(timer);status('同步中…');
     busy=run().catch(e=>{
-      if(profile)status('未同步',e.message==='SESSION'?'登录已过期。请重新登录同一账号以同步。':offlineText);
+      if(e.message==='409'){schedule(650);return false}
+      if(e.message==='401')needsLogin=true;
+      if(profile)status('未同步',needsLogin?'请重新登录原账号，本机进度仍保留。':e.message==='413'?'进度较大，请先导出本地备份。':offlineText);
       return false;
     }).finally(()=>{busy=null});
     return busy;
  }
-
- function guestCount(){return Object.keys(read(guest,{})?.records||{}).length}
- function importGuest(){
-   if(!profile)return;
-   const g=read(guest);
-   if(!g)return notify('本机还没有游客记录。');
-   confirmAction('合并游客记录？','本机游客的练习、收藏、草稿和成绩会合并到当前账号，原游客记录保留。同一题以较新的提交为准。',()=>{
-       const s=structuredClone(store);
-       if(g.exam&&s.exam)delete g.exam;
-       if(!g.exam&&g.stamps)g.stamps.exam=0;
-       merge(s,g);store=s;cache();pending=true;profile.dirty=true;write(identityKey,profile);version++;
-       account();sync();
-   });
+ function combine(data){
+   const s=structuredClone(store),incoming=Backup.clean(data);
+   if(s.exam)delete incoming.exam;
+   if(!incoming.exam&&incoming.stamps)incoming.stamps.exam=0;
+   if(!count(s))s.last=incoming.last;
+   merge(s,incoming);
+   store=s;cache();version++;
+   if(profile){pending=true;profile.dirty=true;write(identityKey,profile);schedule(200)}
  }
- async function login(button){
-    if(!window.puter?.auth)return;
-    button.disabled=true;status('等待授权','请在弹出的 Puter 窗口中完成登录或注册。');
-    try{
-       const api=window.puter;
-       await api.auth.signIn({attempt_temp_user_creation:false,request_auth:true});
-       const who=userInfo(await api.auth.getUser());
-       if(profile&&profile.id!==who.id)throw Error('MISMATCH');
-       write(identityKey,who);profile=who;version++;
-       store=local();baseline=structuredClone(store);pending=true;trail=[];backTo='bank';
-       if(location.hash==='#account')account();else render();
-       await sync();
-    }catch(e){
-       const msg=e.message==='MISMATCH'?'请先退出当前账号，再切换用户。':e.error==='popup_blocked'?'请允许此网站打开登录弹窗。':'登录未完成，学习记录没有变化。';
-       status(profile?'未同步':'游客模式',msg);
-    }finally{button.disabled=false}
+ function restore(data){
+    const id=profile?.id;
+    confirmAction('合并学习记录？','这份备份含 '+count(data)+' 道答题记录。合并到'+(profile?'当前账号':'本机游客记录')+'后，同一道题保留较新的提交，未交卷的试卷优先保留本机版本。',()=>{
+      if(id!==profile?.id)return;
+      try{combine(data);render();notify('已合并，共 '+count(store)+' 道答题记录。')}catch{notify('合并失败，请保留备份文件。')}
+    });
+ }
+ const canRestore=()=>{const copy=read(snapshot);return !profile&&count(copy)>count(store)};
+ function tools(){
+    Backup.bind(restore);
+    if($('#recoverCopy'))$('#recoverCopy').onclick=()=>restore(read(snapshot));
+ }
+ function backupPanel(){
+    return Backup.html()+(canRestore()?'<button class="btn" id="recoverCopy">找回升级前的 '+count(read(snapshot))+' 道记录</button>':'');
+ }
+ function goGuest(){dialog.close()}
+ const heading=t=>'<h2 id="authHeading">'+t+'</h2>';
+ const btn13=(id,t,cl='go')=>'<button type="button" class="'+cl+'" id="'+id+'">'+t+'</button>';
+ function login(){
+    const box=$('#content13');
+    box.innerHTML=heading('欢迎回来')+`<p id="formHint">登录后，学习进度会自动同步。</p>
+    <div id="frameWrap"><p id="loadHint">正在准备登录…</p><iframe title="站内账号登录与注册" id="authFrame" referrerpolicy="no-referrer" hidden></iframe></div>`+btn13('skip','继续以游客身份学习','later');
+    $('#skip').onclick=goGuest;
+    const frame=$('#authFrame');
+    frame.onload=()=>frame.contentWindow.postMessage({kind:'zxy-guest',count:count(guestData())},api);
+    frame.src=api+'/form';
+    clearTimeout(frameTimeout);frameTimeout=setTimeout(()=>{
+      if(frame.isConnected&&frame.hidden){$('#loadHint').innerHTML='账号服务暂时未连接。你仍可使用本机进度。'+btn13('retryLogin','重试连接');$('#retryLogin').onclick=login}
+    },13000);
+ }
+ function recent(){return Math.max(0,...Object.values(guestData()?.records||{}).map(v=>v.at||0))}
+ const mergeKey=()=>guest+':merged:'+profile.id;
+ function offer(){
+    const n=count(guestData());
+    $('#content13').innerHTML=heading('欢迎回来')+'<p>已登录 '+esc(profile.name)+' · 开启自动同步</p><div class="note"><strong>这台设备上有 '+n+' 道练习记录</strong><p>如果是你做的，可以合并到账号。同一道题保留最近提交的答案，原游客记录仍会保留。</p></div>'+btn13('importGuest','合并我的进度')+btn13('laterMerge','暂不合并','later');
+    $('#importGuest').onclick=()=>{try{takeGuest();render();details();sync()}catch{notify('未能合并，请先在游客模式导出备份。')}};
+    $('#laterMerge').onclick=()=>{write(mergeKey(),recent());details()};
+ }
+ function takeGuest(){
+    combine(guestData());write(mergeKey(),recent());
+ }
+ function details(){
+    const n=count(guestData());
+    $('#content13').innerHTML=heading(esc(profile.name))+`<p><span id="cloudState"></span> · <span id="syncTime"></span></p>
+    <div class="note"><strong>已作答 <span id="cloudCount">${count(store)}</span> 道题</strong><p>答题记录、收藏、代码草稿和自测成绩会自动同步。</p><p id="cloudMessage" role="status"></p></div>
+    <div class="sync-actions">${btn13('syncNow','立即同步','textAction')}${n?btn13('mergeGuest','合并本机记录','textAction'):''}${btn13('backups','备份与恢复','textAction')}</div>`+btn13('resume','继续学习')+btn13('logout','退出并返回游客模式','later');
+    status(state,notice);
+    $('#syncNow').onclick=()=>needsLogin?login():sync();
+    if($('#mergeGuest'))$('#mergeGuest').onclick=offer;
+    $('#resume').onclick=()=>{dialog.close();if(['#account','#home','#progress',''].includes(location.hash))location.hash='lesson/'+store.last};
+    $('#backups').onclick=()=>{dialog.close();location.hash='progress';setTimeout(()=>$('#backupTitle')?.scrollIntoView({block:'center'}),150)};
+    $('#logout').onclick=logout;
+ }
+ async function receive(e){
+    const f=$('#authFrame'),a=e.data;
+    if(!dialog.open||!f||e.origin!==api||e.source!==f.contentWindow||!a)return;
+    if(a.kind==='zxy-height'){
+       clearTimeout(frameTimeout);$('#loadHint').hidden=true;
+       f.hidden=false;f.style.height=Math.max(210,Math.min(700,Math.ceil(a.height)+2))+'px';
+       f.contentWindow.postMessage({kind:'zxy-guest',count:count(guestData())},api);return;
+    }
+    if(a.kind==='zxy-mode'){
+       $('#authHeading').textContent=a.signup?'创建账号':'欢迎回来';
+       $('#formHint').textContent=a.signup?'只需用户名和密码，无需绑定邮箱或手机。':'登录后，学习进度会自动同步。';return;
+    }
+    if(a.kind!=='zxy-account'||!(/^[a-f0-9]{64}$/.test(a.id)&&/^[a-f0-9]{64}$/.test(a.token)))return;
+    if(profile&&profile.id!==a.id){details();status('未同步','请先退出当前账号再更换用户。');return}
+    clearTimeout(timer);needsLogin=false;profile={id:a.id,name:a.name,token:a.token,expires:a.expires};
+    write(identityKey,profile);version++;store=local();baseline=structuredClone(store);pending=false;
+    const ask=!a.signup&&count(guestData())>0&&recent()>(read(mergeKey())||0);
+    let failed=false;
+    if(a.signup&&a.carry&&count(guestData()))try{takeGuest()}catch{failed=true}
+    if(a.signup&&!a.carry)write(mergeKey(),recent());
+    trail=[];backTo='bank';status('同步中…');render();
+    if(ask||failed)offer();else details();
+    await sync();
+    if($('#syncNow')&&needsLogin)$('#syncNow').textContent='重新登录';
  }
  async function logout(){
     if(!profile)return;
-    if(pending||busy||profile.dirty){
-       if(!await sync())return confirmAction('仍有待同步的记录','退出后将保留本机待同步的记录，重新登录此账号后可继续同步。',()=>leave(false));
+    if((pending||busy||profile.dirty)&&!await sync()){
+        return confirmAction('仍有记录待同步','未同步的记录会暂存在此设备，下次登录原账号时继续同步。',()=>leave(false));
     }
-    await leave(true);
+    leave(true);
  }
- async function leave(synced){
-    const cacheKey=slot();
-    clearTimeout(timer);version++;profile=null;pending=false;
-    localStorage.removeItem(identityKey);
-    if(synced)localStorage.removeItem(cacheKey);
+ function leave(clear){
+    const old=profile;
+    clearTimeout(timer);version++;
+    if(clear)localStorage.removeItem(slot());
+    localStorage.removeItem(identityKey);profile=null;pending=false;needsLogin=false;
     store=local();baseline=structuredClone(store);trail=[];backTo='bank';status('游客模式');
-    try{await window.puter?.auth.signOut()}catch{}
-    render();
+    dialog.close();render();notify('已退出，当前为游客模式');
+    request(old,'/logout','POST',{}).catch(()=>{});
  }
  function account(){
-    const count=Object.keys(store.records).length;
-    app.innerHTML=`<div class="wrap page narrow user-page">
-    <div class="between"><p class="kicker">账号与同步</p><a class="link" href="#progress">查看学习记录 →</a></div>
-    <section class="panel sync-box">
-    <div class="user-chip">${profile?'云端账号':'游客模式'}</div>
-    <h1>${profile?esc(profile.name):'在不同设备上继续学习'}</h1>
-    <p class="muted">${profile?'练习记录、错题、收藏、代码草稿、未提交试卷及最近 30 次自测将自动同步。':'游客记录仅存于当前浏览器。登录后，练习、错题、收藏、代码草稿、未提交试卷和最近 30 次自测会同步至你的 Puter 账号。'}</p>
-    <div class="sync-line"><span>已作答 <b id="cloudCount">${count}</b> 题</span><span id="cloudState"></span></div>
-    <small id="syncTime" ${profile?'':'hidden'}></small>
-    <p id="cloudMessage" role="status"></p>
-    ${profile?`<div class="actions"><button class="btn primary" id="syncNow">立即同步</button><button class="btn" id="logout">退出并返回游客模式</button></div>
-    <details><summary>游客记录与登录设置</summary>
-    <p>本机另有 ${guestCount()} 道游客答题记录。只合并自己的记录。同题以最新提交为准，已有试卷优先保留。</p>
-    <div class="actions"><button class="btn" id="importGuest">合并本机游客记录</button><button class="btn" id="login" disabled>重新登录</button></div></details>`:
-    `<div class="actions"><button class="btn primary" id="login" disabled>正在准备登录…</button>${btn('course','继续以游客学习')}</div>
-    <p class="muted">由 Puter 提供登录和云存储。通过弹窗登录或注册，本站不接收你的密码。现有游客记录不会自动上传，登录后可自行合并。</p>`}
-    <small>在共用电脑上请记得退出账号。${profile?'离线更改会暂存在此设备，联网后可再次同步。':''}</small>
-    </section></div>`;
-    const button=$('#login');
-    if(profile){
-       $('#syncNow').onclick=()=>sync();
-       $('#logout').onclick=logout;
-       $('#importGuest').onclick=importGuest;
-    }
-    status(profile?state:'游客模式',profile?notice:'');
-    function enable(){
-      button.disabled=true;
-      sdk().then(()=>{
-         button.disabled=false;button.textContent=profile?'重新登录':'登录 / 注册';
-         button.onclick=()=>login(button);
-      }).catch(()=>{
-         button.textContent='重试连接';button.disabled=false;button.onclick=enable;
-         status(profile?'未同步':'游客模式','登录服务暂时无法连接。你可以继续使用本机记录。');
-      });
-    }
-    enable();
+   if(profile)details();else login();
+   if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
  }
  function init(){
-    status(profile?'正在连接':'游客模式');
-    if(profile)schedule(50);
-    window.addEventListener('online',()=>schedule(150));
-    document.addEventListener('visibilitychange',()=>{
-        if(!profile)return;
-        if(document.hidden){if(pending)sync()}else if(Date.now()-(profile.at||0)>15000)schedule(300);
-    });
-    window.addEventListener('storage',e=>{
-        if(e.key===identityKey&&read(identityKey)?.id!==profile?.id)location.reload();
-        if(e.key===slot()&&e.newValue&&location.hash!=='#paper'){
-           const prior=read(slot());
-           if(prior){merge(store,prior);baseline=structuredClone(store)}
-        }
-    });
-    window.addEventListener('hashchange',()=>{if(profile&&state==='待合并')schedule(100)});
+   dialog=$('#portal');status(profile?'正在连接':'游客模式');
+   if(!profile&&count(store)&&!read(snapshot)){try{write(snapshot,store)}catch{}}
+   $('#accountLink').onclick=e=>{e.preventDefault();e.stopPropagation();account()};
+   dialog.querySelector('.x').onclick=goGuest;
+   dialog.onclose=()=>{clearTimeout(frameTimeout);$('#content13').replaceChildren()};
+   dialog.onclick=e=>{if(e.target===dialog)goGuest()};
+   window.addEventListener('message',receive);
+   if(profile)schedule(100);
+   window.addEventListener('online',()=>schedule(150));
+   document.addEventListener('visibilitychange',()=>{
+     if(!profile)return;
+     if(document.hidden){if(pending)sync()}else if(Date.now()-(profile.at||0)>12000)schedule(350);
+   });
+   window.addEventListener('storage',e=>{
+     if(e.key===identityKey&&read(identityKey)?.token!==profile?.token)return location.reload();
+     if(e.key===slot()&&e.newValue&&location.hash!=='#paper'){
+        const prior=read(slot());if(prior){merge(store,prior);baseline=structuredClone(store)}
+     }
+   });
+   window.addEventListener('hashchange',()=>{if(profile&&state==='待合并')schedule(100)});
  }
- return {saveLocal,local,account,init,logged:()=>!!profile};
+ return {saveLocal,local,account,init,logged:()=>!!profile,tools,backupPanel};
 })();

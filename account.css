@@ -9,3 +9,54 @@
 @media(max-width:1080px){nav a{padding-inline:10px}.right{gap:7px}.user{padding-inline:12px}.user span{max-width:64px}}
 @media(max-width:720px){.user{padding:6px 11px;font-size:13px}.right .hamburger{margin-left:0;width:32px}.right .profile{padding-inline:12px}.user span{max-width:56px}}
 @media(max-width:365px){.right{gap:4px}.right .profile{padding-inline:9px}.user{padding:5px 9px}.user span{max-width:46px}}
+/* portal-v13 */
+#portal{box-sizing:border-box;width:min(416px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 28px);padding:0;position:fixed;inset:0;margin:auto;background:#171816;color:#f6f2e9;border:1px solid #e8e3cd36;border-radius:24px;box-shadow:0 28px 110px #000a;overflow:auto;scrollbar-width:thin;font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;text-align:left}
+#portal[open]{animation:floatin .45s cubic-bezier(.2,.8,.3,1)}
+#portal::backdrop{backdrop-filter:blur(9px) brightness(.43);background:#0c080336}
+html:has(#portal[open]){overflow:hidden}
+#portal .crest{position:absolute;inset:0 0 auto;pointer-events:none;height:155px;overflow:hidden;border-radius:23px 23px 0 0;background:radial-gradient(ellipse at 85% 11%,#8e442643,transparent 72%)}
+#portal .crest svg{width:100%;height:100%;display:block}
+#portal .crest path{stroke-dasharray:700;animation:crest 1.2s ease-out both}
+#portal .crest circle{animation:sunrise .9s .25s both}
+#portal .layer{position:relative;padding:34px 36px 24px}
+#portal .signature svg{width:59px;height:30px;display:block}
+#portal .x{position:absolute;top:17px;right:17px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #fff2;background:#17181688;color:#ddd9d0}
+#portal .x:hover{background:#31312e;color:#fff}
+#portal h2{margin:26px 0 5px;color:#fffbf3;letter-spacing:.05em;font:600 32px/1.32 "STSong","Songti SC","SimSun",serif}
+#portal p{margin:0;color:#b1b1a9;font-size:13px;line-height:1.7}
+#portal .fields{margin:23px 0 6px;display:grid;gap:14px}
+#portal label{font-size:13px;letter-spacing:.035em;color:#eceae3}
+#portal input:not([type=checkbox]){background:#10110f;width:100%;border:1px solid #3c3d39;color:#f4f4ee;min-height:46px;border-radius:11px;font:15px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif;padding:10px 14px 10px 43px}
+#portal input::placeholder{color:#93958d;font-size:14px}
+#portal .input{display:block;position:relative;margin-top:7px}
+#portal .input svg{position:absolute;width:18px;left:15px;top:14px;color:#999b93;pointer-events:none}
+#portal .tick{display:flex;gap:8px;align-items:center;font-size:12.5px;letter-spacing:0;color:#c9cbc4}
+#portal input[type=checkbox]{accent-color:#ff8a55;width:15px;height:15px;margin:0}
+#portal .go{border-radius:30px;background:linear-gradient(104deg,#ff9a63,#ff7e43);box-shadow:0 4px 20px #ff66151c;color:#251609;font-weight:600;width:100%;display:flex;justify-content:center;gap:9px;align-items:center;height:46px;margin-top:19px;font-size:15px}
+#portal .go:hover{filter:brightness(1.09);transform:translateY(-1px)}
+#portal .swap{display:flex;align-items:center;gap:7px;justify-content:center;font-size:13px;color:#acaea6;margin:17px 0 0}
+#portal .swap button{color:#ff9e6a;font-weight:500}
+#portal .later{display:block;margin:19px auto 0;width:100%;padding-top:17px;border-top:1px solid #ffffff16;font-size:13px;color:#c8c9c2}
+#portal .later:hover{color:#fff}
+#portal .note{padding:15px 17px;border:1px solid #ff97683a;background:#fda26009;border-radius:13px;margin-top:20px}
+#portal .note strong{display:block;font-size:16px;margin:0 0 5px;color:#ffc79b;font-weight:500}
+#portal .mini{color:#adafa8;font-size:12px;text-align:center;margin-top:15px}
+@keyframes crest{from{stroke-dashoffset:650;opacity:0}}
+@keyframes sunrise{from{transform:translateY(18px);opacity:0}}
+@keyframes floatin{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@media(max-width:500px),(max-height:680px){#portal .layer{padding:23px 23px 19px}#portal h2{font-size:28px;margin-top:20px}#portal .fields{gap:11px;margin-top:15px}#portal .crest{height:126px}#portal .later{margin-top:14px;padding-top:13px}}
+@media(prefers-reduced-motion:reduce){#portal,#portal *{animation:none!important}}
+
+#portal #frameWrap{margin-top:23px}
+#portal iframe{width:100%;height:315px;border:0;background:transparent;color-scheme:dark;display:block}
+#portal #authFrame[hidden]{display:block!important;height:1px;opacity:0;pointer-events:none}
+#portal #loadHint{padding-block:24px;text-align:center}
+#portal .sync-actions{display:flex;align-items:center;flex-wrap:wrap;margin-top:16px;gap:10px 18px;font-size:13px;color:#ff9e6a}
+#portal .textAction:hover{color:#ffb890}
+#portal #cloudMessage{color:#ffbb99}
+.backup-panel{margin:26px 0;background:linear-gradient(120deg,#1e1c19,#171817);padding:22px 25px}
+.backup-panel h2{font-size:20px;margin:0 0 4px}.backup-panel p{font-size:14px;margin:4px 0}
+.backup-panel .actions{margin:14px 0 8px}.backup-panel small{font-size:12px;color:#b8b6ae}
+#exportBackup{color:#ffb08a;background:#30241d;border-color:#895d45}
+#backupStatus{color:#ffc398}
+@media(max-width:500px),(max-height:680px){#portal #frameWrap{margin-top:15px}}

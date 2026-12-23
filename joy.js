@@ -5,7 +5,7 @@ function mountGeode(el){
  const g=canvas.getContext('2d'),button=canvas.parentElement;
  const {sin,cos,PI,pow}=Math,tau=PI*2,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const d=Math.min(devicePixelRatio||1,2);canvas.width=360*d;canvas.height=264*d;g.scale(d,d);
- const top=44,bottom=23,sat=87,flash='#ffd68a',haze='#ff993370';
+ const top=43,bottom=23,flash='#ffb045',haze='#ff8d286b';
  let seed=392;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  const faces=[],tips=[];
  function prism(x,y,z,r,h,lean,tilt,cool=false){
@@ -59,23 +59,24 @@ function mountGeode(el){
      const len=Math.hypot(nx,ny,nz),dot=Math.max(0,(-.64*nx-.54*ny+.53*nz)/len),spec=pow(Math.max(0,((.46*nx-.22*ny+.86*nz)/len)),24);
      g.beginPath();for(const p of pts)g.lineTo(p[0],p[1]);g.closePath();
      if(kind){
-       const lit=dot*39+spec*49+(cool?4:0);
-       const H=(h,s,l)=>'hsl('+h+','+s+'%,'+Math.max(2,Math.min(99,l))+'%)';
+       // Keep broad facets amber. Only the fine edges and sparkling tips catch pale highlights.
+       const lit=dot*17+spec*11+(cool?2:0);
+       const H=(h,s,l)=>'hsl('+h+','+s+'%,'+Math.min(81,l)+'%)';
        const grad=g.createLinearGradient(x,y,i,j);
-       const glint=pow(Math.max(0,(-.35*nx+.2*ny+.916*nz)/len),20)*35;
+       const glint=pow(Math.max(0,(-.35*nx+.2*ny+.916*nz)/len),20)*12;
        if(kind===2){
-          grad.addColorStop(0,H(bottom,sat-15,31+lit+glint));
-          grad.addColorStop(.4,H(top,sat,52+lit*.9+glint));
-          grad.addColorStop(1,H(top,65,94+lit*.1));
+          grad.addColorStop(0,H(30,98,38+lit+glint));
+          grad.addColorStop(.55,H(top,100,47+lit*.85+glint));
+          grad.addColorStop(1,H(47,100,69+lit*.55));
        }else{
-          grad.addColorStop(0,H(bottom,32,10));
-          grad.addColorStop(.24,H(bottom,49,16+lit*.75+glint*.7));
-          grad.addColorStop(.46,H(bottom-6,sat,32+lit+glint));
-          grad.addColorStop(.58,H(top,48,23+lit+glint));
-          grad.addColorStop(.89,H(top,sat-10,50+lit+glint));
-          grad.addColorStop(1,H(top,75,69+lit*.6));
+          grad.addColorStop(0,'#55200e');
+          grad.addColorStop(.16,H(19,85,31+lit*.65+glint*.5));
+          grad.addColorStop(.49,H(31,96,42+lit+glint));
+          grad.addColorStop(.58,H(29,94,34+lit+glint));
+          grad.addColorStop(.89,H(39,100,43+lit*.8+glint));
+          grad.addColorStop(1,H(top,100,53+lit*.75));
        }
-       g.fillStyle=grad;g.strokeStyle='rgba(255,255,255,.54)';g.lineWidth=.7;
+       g.fillStyle=grad;g.strokeStyle='rgba(255,218,152,.68)';g.lineWidth=.7;
      }else{
        g.fillStyle='hsl('+bottom+','+(metal?45:14)+'%,'+(6+dot*24+spec*27+(metal?15:0))+'%)';g.strokeStyle=g.fillStyle;g.lineWidth=.8
      }
@@ -83,10 +84,10 @@ function mountGeode(el){
      if(kind===1){
        const [X,Y]=pts[3];
        g.save();g.clip();
-       const line=(x1,y1,x2,y2,alpha,size=1)=>{g.strokeStyle='rgba(255,255,255,'+alpha+')';g.lineWidth=size;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+       const line=(x1,y1,x2,y2,alpha,size=1)=>{g.strokeStyle='rgba(255,236,151,'+alpha+')';g.lineWidth=size;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
        for(const f of [.05,.11,.19,.76,.81,.91])line(x*(1-f)+b*f,y*(1-f)+c*f,X*(1-f)+i*f,Y*(1-f)+j*f,.17,.56);
        line(x,y,i,j,.33,.65);line(x,y,X,Y,.7,1.5);
-       g.beginPath();g.moveTo(x,y);g.lineTo(i,j);g.lineTo(b*.32+i*.68,c*.32+j*.68);g.fillStyle='rgba(255,255,255,'+(.12+spec*.52)+')';g.fill();
+       g.beginPath();g.moveTo(x,y);g.lineTo(i,j);g.lineTo(b*.32+i*.68,c*.32+j*.68);g.fillStyle='rgba(255,228,125,'+(.12+spec*.52)+')';g.fill();
        g.beginPath();g.moveTo(X,Y);g.lineTo(b,c);g.lineTo(x*.31+X*.69,y*.31+Y*.69);g.fillStyle='rgba(61,23,2,.21)';g.fill();
        g.restore();
      }

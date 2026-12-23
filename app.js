@@ -497,12 +497,12 @@ function report(at){
 }
 function progress(){
     const done=all.filter(q=>store.records[q.id]);
-    app.innerHTML=`<div class="wrap page">${heading('学习记录','已通过 '+solved(all)+' / '+all.length+' 题',Cloud.logged()?'以每题最近一次提交为准。登录后自动同步，可在账号页查看状态。':'游客进度保存在此浏览器中。登录后可以合并已有记录。')}
+    app.innerHTML=`<div class="wrap page">${heading('学习记录','已通过 '+solved(all)+' / '+all.length+' 题',Cloud.logged()?'以每题最近一次提交为准。登录后自动同步，可在账号页查看状态。':'游客进度仅保存在当前浏览器。注册时可带上已有记录，也可以导出备份。')}
     ${meter(solved(all),all.length)}<div class="stats">${[['已作答',done.length],['作答正确率',pct(solved(done),done.length)+'%'],['编程通过',solved(tasks)+' / '+tasks.length],['待订正',all.filter(missed).length]].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
     <div class="actions">${btn('account',Cloud.logged()?'账号与同步':'登录与同步')}${btn('mistakes','错题本','primary')}${btn('exam','模拟自测')}${btn('marks','我的收藏 '+store.marks.length)}<button class="btn" id="joySwitch"></button></div>
-    <h2>最近 30 次自测</h2>${store.history.map(t=>`<a href="#report/${t.at}" class="between stat"><span>${esc(testLabel(t.title))} <small>${date(t.at)}</small></span><b>${t.score} 分</b></a>`).join('')||empty('完成自测后，在这里查看分数与各讲正确率。')}
+    ${Cloud.backupPanel()}<h2>最近 30 次自测</h2>${store.history.map(t=>`<a href="#report/${t.at}" class="between stat"><span>${esc(testLabel(t.title))} <small>${date(t.at)}</small></span><b>${t.score} 分</b></a>`).join('')||empty('完成自测后，在这里查看分数与各讲正确率。')}
     <h2>各讲通过情况</h2>${courseList()}</div>`;
-    Joy.switcher();
+    Joy.switcher();Cloud.tools();
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cleanup,previous;
@@ -539,7 +539,7 @@ function render(){
         case 'exam':exam(arg==='chapter'&&sub==='4'?-4:+sub);break;
         case 'paper':if(store.exam)store.exam.title=testLabel(store.exam.title);cleanup=paper();break;
         case 'report':report(+arg);break;
-        case 'account':Cloud.account();break;
+        case 'account':history.replaceState(null,'','#progress');progress();Cloud.account();break;
         case 'progress':progress();break;
         default:cleanup=home();
     }
