@@ -60,3 +60,25 @@ html:has(#portal[open]){overflow:hidden}
 #exportBackup{color:#ffb08a;background:#30241d;border-color:#895d45}
 #backupStatus{color:#ffc398}
 @media(max-width:500px),(max-height:680px){#portal #frameWrap{margin-top:15px}}
+
+header .right #accountLink.faceButton{padding:0;border:0;background:transparent;color:inherit;border-radius:50%;width:44px;height:44px;justify-content:center}
+header .right #accountLink.faceButton + .profile{display:none}
+.portrait{display:block;width:100%;height:100%;overflow:hidden;border-radius:50%;line-height:0}
+.portrait img,.portrait svg{display:block;width:100%;height:100%;object-fit:cover}
+header .right #accountLink.faceButton .portrait{width:38px;height:38px;transition:transform .24s ease}
+header .right #accountLink.faceButton:hover .portrait{transform:translateY(-1px) scale(1.06)}
+#portal .identity{display:flex;gap:18px;align-items:center;margin:30px 0 14px}
+#portal .identity h2{margin:0 0 2px;font:600 24px/1.25 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:0}
+#editPicture{width:64px;height:64px;position:relative;flex-shrink:0;border-radius:50%}
+#editPicture i{position:absolute;bottom:-3px;right:-3px;color:#eee9de;background:#363632;display:grid;place-items:center;border-radius:50%;border:2px solid #171816;height:26px;width:26px}
+#editPicture i svg{width:14px;height:14px}
+#portal .changeFace,#portal .view-log{color:#ffad84;font-size:13px}
+#portal .view-log{display:flex;justify-content:space-between;margin-top:12px}
+#bigFace{width:114px;height:114px;margin:23px auto 26px}
+#portal .portraits{display:flex;justify-content:center;gap:17px}
+#portal .portraits button{width:42px;height:42px;border-radius:50%}
+#portal .portraits [aria-pressed=true]{outline:2px solid #ff915e;outline-offset:4px}
+#browsePhoto{display:flex;align-items:center;gap:8px;margin:26px auto 10px;border:1px solid #ffffff30;padding:9px 18px;border-radius:30px}
+#portal #faceHint{text-align:center;font-size:12px}
+@media(max-width:720px){header .right #accountLink.faceButton .portrait{width:34px;height:34px}}
+

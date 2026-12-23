@@ -32,6 +32,9 @@ const Cloud=(()=>{
  function merge(a,b){
     if(!b?.records||!Array.isArray(b.history)||!Array.isArray(b.marks)||typeof b.drafts!=='object')throw Error('云端记录格式异常，本机数据已保留。');
     const m=meta(a),n=meta(b);
+    if((b.avatarAt||0)>(a.avatarAt||0)&&Portrait.valid(b.avatar)){
+      a.avatar=b.avatar;a.avatarAt=b.avatarAt;
+    }
     for(const [k,v] of Object.entries(b.records)){
       if(!byId.has(k)||!v)continue;
       const old=a.records[k];
@@ -65,7 +68,11 @@ const Cloud=(()=>{
  async function unpack(doc){
    const bytes=Uint8Array.from(atob(doc.text),c=>c.charCodeAt(0));
    const body=doc.zip?new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))):new Response(bytes);
-   return Backup.clean(await body.json());
+   const raw=await body.json(),data=Backup.clean(raw);
+   if(Number.isSafeInteger(raw.avatarAt)&&raw.avatarAt>0&&raw.avatarAt<=Date.now()+86400000&&Portrait.valid(raw.avatar)){
+      data.avatar=raw.avatar;data.avatarAt=raw.avatarAt;
+   }
+   return data;
  }
  function cache(){
     write(slot(),store);
@@ -75,9 +82,16 @@ const Cloud=(()=>{
     state=label;notice=detail;
     const link=$('#accountLink');
     if(link){
-        link.innerHTML='<i></i><span>'+esc(profile?.name||'登录')+'</span>';
-        link.className=profile?'user '+(label==='已同步'?'online':'pending'):'user';
-        link.title=profile?profile.name+' · '+label:'登录与云端同步';
+        const key=profile?profile.id+'-'+(store.avatarAt||0):'guest';
+        if(link.dataset.face!==key){
+          link.dataset.face=key;
+          link.className=profile?'user faceButton':'user';
+          link.innerHTML=profile?Portrait.bar(store.avatar):'<span>登录</span>';
+          if(profile&&$('#editPicture'))$('#editPicture .portrait').innerHTML=link.firstElementChild.innerHTML;
+        }
+        link.title=profile?profile.name+' · '+label+' · 学习记录与账号设置':'登录与云端同步';
+        link.setAttribute('aria-label',link.title);
+        link.setAttribute('aria-haspopup','dialog');
     }
     if($('#cloudState'))$('#cloudState').textContent=label;
     if($('#cloudMessage'))$('#cloudMessage').textContent=detail;
@@ -198,10 +212,24 @@ const Cloud=(()=>{
  }
  function details(){
     const n=count(guestData());
-    $('#content13').innerHTML=heading(esc(profile.name))+`<p><span id="cloudState"></span> · <span id="syncTime"></span></p>
-    <div class="note"><strong>已作答 <span id="cloudCount">${count(store)}</span> 道题</strong><p>答题记录、收藏、代码草稿和自测成绩会自动同步。</p><p id="cloudMessage" role="status"></p></div>
+    $('#content13').innerHTML=Portrait.top(store.avatar,profile.name)+`<p><span id="cloudState"></span> · <span id="syncTime"></span></p>
+    <div class="note"><strong>已作答 <span id="cloudCount">${count(store)}</span> 道题</strong><p>答题记录、收藏、代码草稿和自测成绩会自动同步。</p><p id="cloudMessage" role="status"></p><a class="view-log" id="myLog" href="#progress">查看学习记录<span aria-hidden="true">→</span></a></div>
     <div class="sync-actions">${btn13('syncNow','立即同步','textAction')}${n?btn13('mergeGuest','合并本机记录','textAction'):''}${btn13('backups','备份与恢复','textAction')}</div>`+btn13('resume','继续学习')+btn13('logout','退出并返回游客模式','later');
     status(state,notice);
+    $('#myLog').onclick=()=>dialog.close();
+    $('#editPicture').onclick=$('.changeFace').onclick=()=>{
+       const owner=profile;
+       Portrait.edit(store.avatar??0,value=>{
+          if(!sameUser(owner)||!Portrait.valid(value))return;
+          const previous=[store.avatar,store.avatarAt];
+          store.avatar=value;store.avatarAt=Math.max(Date.now(),(store.avatarAt||0)+1);
+          try{saveLocal()}catch{
+            [store.avatar,store.avatarAt]=previous;
+            $('#faceHint').textContent='未保存，请检查浏览器存储空间。';return;
+          }
+          dialog.close();schedule(80);
+       },details);
+    };
     $('#syncNow').onclick=()=>needsLogin?login():sync();
     if($('#mergeGuest'))$('#mergeGuest').onclick=offer;
     $('#resume').onclick=()=>{dialog.close();if(['#account','#home','#progress',''].includes(location.hash))location.hash='lesson/'+store.last};
@@ -270,7 +298,7 @@ const Cloud=(()=>{
    window.addEventListener('storage',e=>{
      if(e.key===identityKey&&read(identityKey)?.token!==profile?.token)return location.reload();
      if(e.key===slot()&&e.newValue&&location.hash!=='#paper'){
-        const prior=read(slot());if(prior){merge(store,prior);baseline=structuredClone(store)}
+        const prior=read(slot());if(prior){merge(store,prior);baseline=structuredClone(store);status(state,notice)}
      }
    });
    window.addEventListener('hashchange',()=>{if(profile&&state==='待合并')schedule(100)});
