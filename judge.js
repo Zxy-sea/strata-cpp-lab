@@ -1,5 +1,5 @@
 import {commands} from './lib/clang.js?v=4';
-import {createWasi} from './lib/wasi.js';
+import {createWasi} from './lib/wasi.js?v=15';
 const clang=commands['clang++'];
 let init, pch, lastSource, lastModule, lastWarnings;
 const colorless=['-std=c++17','-O0','-fno-exceptions','-Wall','-fno-color-diagnostics'];
@@ -57,33 +57,34 @@ async function compile(source){
     return attempt(fast);
 }
 
-async function execute(module,input){
+async function execute(module,input,files){
     let out='',err='';
-    const host=createWasi({
-        args:['main'],stdin:new TextEncoder().encode(input),
-        write(fd,text){
-            if(out.length+err.length+text.length>65536) throw Error('输出超过 64 KB，请检查循环条件。');
-            if(fd===1)out+=text; else err+=text;
-        }
-    });
     try{
+        const host=createWasi({
+            files,
+            args:['main'],stdin:new TextEncoder().encode(input),
+            write(fd,text){
+                if(out.length+err.length+text.length>65536) throw Error('输出超过 64 KB，请检查循环条件。');
+                if(fd===1)out+=text; else err+=text;
+            }
+        });
         const instance=await WebAssembly.instantiate(module,host.imports);
         const code=host.start(instance);
         if(code)err+='\n程序返回了非零状态码 '+code;
-        return {out,err,code};
+        return files ? {out,err,code,files:host.snapshot()} : {out,err,code};
     }catch(e){
-        return {out,err:err+'\n'+e.message,code:1};
+        return {out,err:err+'\n'+e.message,code:1,...(files?{files:{}}:{})};
     }
 }
 
-self.onmessage=async ({data:{source,inputs}})=>{
+self.onmessage=async ({data:{source,inputs,files}})=>{
     try{
         const {module,diagnostics,warnings}=await compile(source);
         if(!module) return self.postMessage({type:'compileError',diagnostics});
         const results=[];
         for(const [i,input] of inputs.entries()){
             status('running',i);
-            results.push(await execute(module,input));
+            results.push(await execute(module,input,files ? files[i] ?? {} : undefined));
         }
         self.postMessage({type:'results',results,warnings});
     }catch(e){

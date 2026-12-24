@@ -12,7 +12,7 @@ function typeName(t){return parts.find(p=>p.type===t)?.label||t}
 const originalOnly=new Set(['q003','q006','q029']);
 const eligible=q=>!originalOnly.has(q.id);
 // 同一段作业在不同题型出现时，一张模拟卷只保留一道。
-const pairs={q050:'h01',q051:'h03',q052:'h04',q063:'h09',q064:'h16',q065:'h49',q066:'h05',q067:'h07',q068:'h10',q069:'h47',q070:'h28'};
+const pairs={file01:'a26',ioCount:'file08',ioCopy:'file07',ioSkip:'file11',ioSort:'file10',ioAvg:'file09',q050:'h01',q051:'h03',q052:'h04',q063:'h09',q064:'h16',q065:'h49',q066:'h05',q067:'h07',q068:'h10',q069:'h47',q070:'h28'};
 function topicKey(q){return pairs[q.id]||q.id}
 function shuffle(a){
     for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
@@ -112,7 +112,7 @@ function examRunner(){
                 else done(null,'编译器加载或编译超时，请重试。',true);
             },ms)}
             interrupt=()=>done(null,'已停止，作答已保留。',true);
-            try{w??=new Worker('judge.js?v=4',{type:'module'})}
+            try{w??=new Worker('judge.js?v=15',{type:'module'})}
             catch{done(null,'此浏览器无法加载编译器。',true);return}
             status('准备编译器…');watch(205000);
             w.onerror=e=>done(null,'编译器加载失败，请检查网络后重试。',true);
@@ -126,6 +126,14 @@ function examRunner(){
                 if(d.type==='systemError')return done(null,'判题服务暂不可用，请重试。',true);
                 if(d.type==='compileError')return done({ok:false,message:'编译未通过',diagnostic:d.diagnostics.slice(0,1500)});
                 if(d.type!=='results')return done(null,'判题结果未返回，请重试。',true);
+                if(q.fileTask){
+                    if(!d.results.length||d.results.length!==(sample?1:q.tests.length))return done(null,'判题未完成，请重试。',true);
+                    const errors=d.results.map((r,i)=>FileCheck.problem(q,i,r));
+                    const bad=errors.findIndex(Boolean),i=Math.max(0,bad),r=d.results[i];
+                    return done({ok:bad<0,i,message:bad<0?(sample?'样例通过':'通过全部 '+q.tests.length+' 组测试'):
+                        (sample?'样例':'第 '+(i+1)+' 组')+' · '+errors[i],
+                        actual:FileCheck.resultText(q,r,q.tests[i][2]).slice(0,1800),diagnostic:r.err?.slice(0,700)});
+                }
                 const bad=d.results.findIndex((r,i)=>r.code!==0||!sameOutput(r.out,q.tests[i][1],q.exact));
                 const i=Math.max(bad,0), r=d.results[i];
                 if(!r||d.results.length!==(sample?1:q.tests.length))return done(null,'判题未完成，请重试。',true);
@@ -133,7 +141,8 @@ function examRunner(){
                     (sample?'样例':'第 '+(i+1)+' 组')+(r.code?'运行出错':'输出不符'),
                     actual:r.out.slice(0,1800),diagnostic:r.err?.slice(0,700)});
             };
-            w.postMessage({source,inputs:(sample?q.tests.slice(0,1):q.tests).map(t=>t[0])});
+            const cases=sample?q.tests.slice(0,1):q.tests;
+            w.postMessage({source,inputs:cases.map(t=>t[0]),files:q.fileTask?cases.map(t=>t[2]):undefined});
         });
     }
     return {run,close};
@@ -142,7 +151,7 @@ function judgeDetail(q,r,sample=false){
     if(!r)return '<p class="bad">未作答</p>';
     return `<b class="${r.ok?'ok':'bad'}">${esc(r.message)}</b>`+
         (r.diagnostic?output(r.diagnostic):'')+
-        (r.i!=null&&(!r.ok||sample)?'输入'+output(q.tests[r.i][0])+'期望输出'+output(q.tests[r.i][1])+(r.actual!=null?'实际输出'+output(r.actual):''):'');
+        (r.i!=null&&(!r.ok||sample)?(q.fileTask?FileCheck.fixture(q,q.tests[r.i]):'输入'+output(q.tests[r.i][0])+'期望输出'+output(q.tests[r.i][1]))+(r.actual!=null?'实际输出'+output(r.actual):''):'');
 }
 function programReview(q,t){
     return `<div class="feedback"><p>${judgeDetail(q,t.grades?.[q.id])}</p>${t.answers[q.id]?'<h3>你的代码</h3>'+code(t.answers[q.id]):''}
@@ -150,9 +159,9 @@ function programReview(q,t){
     <a class="link" href="#lesson/${q.lesson}">回看第 ${q.lesson} 讲 · ${titles[q.lesson-1]}</a></div>`;
 }
 function examProgram(q,answer,change,runner){
-    $('#answers').innerHTML=`<details open class="sample"><summary>样例输入与输出</summary><div class="split"><div>输入${output(q.tests[0][0])}</div><div>输出${output(q.tests[0][1])}</div></div></details>
-    <p class="muted">${q.exact?'按格式比较，忽略末尾空白。':'按空白分隔比较，小数允许 10⁻⁶ 绝对误差。'}交卷检查 ${q.tests.length} 组输入。请自行核对题目要求的解法。</p>
-    <div id="editor"></div><div class="actions"><button class="btn" id="sample">运行样例</button><button class="btn" id="reset">恢复模板</button><small>本卷草稿独立保存</small></div>
+    const sampleInfo=q.fileTask?'<details open class="sample"><summary>样例文件与输入输出</summary>'+FileCheck.fixture(q,q.tests[0])+'</details>'+FileCheck.rule(q):`<details open class="sample"><summary>样例输入与输出</summary><div class="split"><div>输入${output(q.tests[0][0])}</div><div>输出${output(q.tests[0][1])}</div></div></details>
+    <p class="muted">${q.exact?'按格式比较，忽略末尾空白。':'按空白分隔比较，小数允许 10⁻⁶ 绝对误差。'}交卷检查 ${q.tests.length} 组输入。请自行核对题目要求的解法。</p>`;
+    $('#answers').innerHTML=sampleInfo+`<div id="editor"></div><div class="actions"><button class="btn" id="sample">运行样例</button><button class="btn" id="reset">恢复模板</button><small>本卷草稿独立保存</small></div>
     <div id="sampleResult" role="status"></div>`;
     const editor=CodeMirror($('#editor'),{value:answer??q.starter,lineNumbers:true,mode:'text/x-c++src',indentUnit:4,tabSize:4,matchBrackets:true,autoCloseBrackets:true,lineWrapping:true,extraKeys:{'Tab':cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    '),'Esc':()=>$('#sample').focus()}});
     const panel=$('#sampleResult'),button=$('#sample');

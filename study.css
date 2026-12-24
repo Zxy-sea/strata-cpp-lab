@@ -93,3 +93,10 @@
  #jumpPage{width:58px}
 }
 @media(max-height:540px){.reader .toolbox{position:static}#paperView{max-height:none}}
+.record-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:16px 0 6px}
+.record-steps button{border:1px solid #45463f;border-radius:9px;padding:9px 0;font:17px/1.5 var(--mono)}
+.record-steps small{display:block;font-size:12px;color:#bcbdb8}
+.record-steps [aria-pressed=true]{background:#ff84441c;border-color:#ff8444;color:#ff985d}
+#record-demo .output{white-space:pre-wrap;overflow-wrap:anywhere}
+.file-links .btn{white-space:normal;text-align:left}
+@media(max-width:740px){.record-steps{grid-template-columns:repeat(5,minmax(0,1fr))}}

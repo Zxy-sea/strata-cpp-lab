@@ -18,7 +18,8 @@ const byId=new Map(all.map(q=>[q.id,q]));
 const groups=[
 ['格式化输入输出习题','字符编码、格式控制与数据读取',/^2\.5/],['表达式求值习题','算术运算、类型转换与逻辑短路',/3\.8 习题/],['循环控制习题','嵌套循环、终止条件与统计',/^课件例题/],['循环应用习题','计算器、阶乘与次数限制',/^练习/],
 ['分支与数值计算习题','条件判断、多分支选择与级数',/^4\.5 习题第 [1-7] 题/],['枚举与递推习题','数位分解、因子求和与逆推',/^4\.5 习题第 (9|1[0-5]) 题/],
-['矩阵运算习题','边框求和、转置、加法与乘法',/^11 月 5 日/],['函数与指针习题','数组、字符串与物探数据处理',/^11 月 23 日/],['类与对象习题','复数、矩阵与长方体',/^12 月 14 日/],['类的设计习题','字符串封装与统计属性',/^第 3 章第 29 页/]
+['矩阵运算习题','边框求和、转置、加法与乘法',/^11 月 5 日/],['函数与指针习题','数组、字符串与物探数据处理',/^11 月 23 日/],['类与对象习题','复数、矩阵与长方体',/^12 月 14 日/],['类的设计习题','字符串封装与统计属性',/^第 3 章第 29 页/],
+['文件操作习题','字符与整行读写、二进制记录、成绩排序与字段提取',/^文件实训$/]
 ];
 let store=Cloud.local();
 let hide;
@@ -193,6 +194,8 @@ function summary(n){
     let html='';
     while(lines.length){
         const l=lines.shift();
+        if(l==='{{cursor}}'){html+='<section class="panel" id="record-demo"></section>';continue}
+        if(l.startsWith('{{files ')){html+=FileCheck.links(l);continue}
         if(l==='{{bits}}'||l==='{{format}}'){
             html+='<section class="panel interactive-demo" id="'+(l==='{{bits}}'?'bits-lab':'format-lab')+'"></section>';
         }else if(l==='{{list}}'||l==='{{matrix}}'){
@@ -234,9 +237,10 @@ function lesson(n,tab='summary'){
     }
     const demos=fourth.demos.filter(d=>d.lesson===n);
     const run=demos.length?`<h2>运行示例</h2><div class="actions">${demos.map(d=>btn('example/'+d.id,d.title)).join('')}${n===17?btn('q/c406','自己编写矩阵乘法','primary'):''}</div>`:'';
-    box.innerHTML=`<article>${summary(n)}${run}</article>`+`<div class="actions end">${btn('lesson/'+n+'/trace','逐行跟读','primary')}${btn('lesson/'+n+'/practice','开始练习')}${n<titles.length?btn('lesson/'+(n+1),'下一讲'):btn('exam/chapter/4','第四章自测')}</div>`;
+    box.innerHTML=`<article>${summary(n)}${run}${n===11?btn('hw/10','文件操作习题 · 11 题'):''}</article>`+`<div class="actions end">${btn('lesson/'+n+'/trace','逐行跟读','primary')}${btn('lesson/'+n+'/practice','开始练习')}${n<titles.length?btn('lesson/'+(n+1),'下一讲'):btn('exam/chapter/4','第四章自测')}</div>`;
     if($('#chain-lab'))listDemo($('#chain-lab'));
     if($('#matrix-lab'))matrixDemo($('#matrix-lab'));
+    if(n===11)FileCheck.lesson();
     return studyArticle(n);
 }
 function tracePanel(samples,el,n){
@@ -369,8 +373,8 @@ let worker;
 function coding(q){
     const check=['a10','a11','a12'].indexOf(q.id);
     $('#task').innerHTML=`<div class="split coding"><div class="panel statement">${promptHTML(q)}
-    <h3>样例输入</h3>${output(q.tests[0][0])}<h3>期望输出</h3>${output(q.tests[0][1])}
-    ${q.demo?'<p class="muted">可直接运行或改写。例程只保存草稿，不计入答题成绩。</p>':`<p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，小数允许 10⁻⁶ 绝对误差。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>`}
+    ${q.fileTask?'<h3>样例</h3>'+FileCheck.fixture(q,q.tests[0]):'<h3>样例输入</h3>'+output(q.tests[0][0])+'<h3>期望输出</h3>'+output(q.tests[0][1])}
+    ${q.fileTask?FileCheck.rule(q):q.demo?'<p class="muted">可直接运行或改写。例程只保存草稿，不计入答题成绩。</p>':`<p class="muted">${q.exact?'按格式比较输出，忽略末尾空白。':'按空白分隔比较，小数允许 10⁻⁶ 绝对误差。'} 提交会运行 ${q.tests.length} 组测试。解题方法请对照解析检查。</p>`}
     ${check<0?'':`<p class="callout">${plain(rechecks[check].slice(2))}</p>`}
     <details><summary>解题提示</summary><p>${esc(q.hint)}</p></details>
     <details><summary>${q.demo?'例程解析':'参考代码与解析'}</summary><p>${esc(q.analysis)}</p>${q.demo?'':code(q.solution)}</details>
@@ -378,8 +382,9 @@ function coding(q){
     <div class="panel workbench"><div class="between"><b>main.cpp　<small>C++17</small></b><button class="btn" id="reset">恢复模板</button></div>
     <div id="editor"></div><div class="actions"><button class="btn" id="run">▷ 运行</button><button class="btn primary" id="grade">提交判题</button>
     <button class="btn" id="stop" hidden>停止</button><small id="draft"></small></div>
-    <label>自定义输入 <small>仅用于运行</small><textarea id="stdin" spellcheck="false" rows="3">${esc(q.tests[0][0])}</textarea></label>
-    <div id="console" role="status">首次运行加载约 26 MB 编译器，支持分块缓存。Ctrl + Enter 运行，代码保存在当前浏览器。支持标准输入输出，不支持本机文件和异常抛出。</div>${q.demo?'':'<div id="after-answer"></div>'}</div></div>`;
+    ${q.fileTask?FileCheck.custom(q):""}
+    <label ${q.fileTask&&!q.tests[0][0]?"hidden":""}>${q.fileTask?"键盘输入":"自定义输入"} <small>仅用于运行</small><textarea id="stdin" spellcheck="false" rows="3">${esc(q.tests[0][0])}</textarea></label>
+    <div id="console" role="status">首次运行加载约 26 MB 编译器，支持分块缓存。Ctrl + Enter 运行，代码保存在当前浏览器。${q.fileTask?"使用题目指定的文件名，不带路径。运行后可预览和下载文件。提交时使用系统测试数据。":"支持标准输入输出，不支持本机文件和异常抛出。"}</div>${q.demo?'':'<div id="after-answer"></div>'}</div></div>`;
     if(q.demo){$('#grade').hidden=true;$('#reset').textContent='还原例程'}
     const editor=CodeMirror($('#editor'),{value:store.drafts[q.id]??q.starter,lineNumbers:true,mode:'text/x-c++src',indentUnit:4,tabSize:4,matchBrackets:true,autoCloseBrackets:true,lineWrapping:true,extraKeys:{'Ctrl-Enter':()=>run(false),'Cmd-Enter':()=>run(false),'Tab':cm=>cm.somethingSelected()?cm.indentSelection('add'):cm.replaceSelection('    '),'Esc':()=>$('#run').focus()}});
     const out=$('#console');
@@ -389,6 +394,7 @@ function coding(q){
     function state(v){
         busy=v;editor.setOption('readOnly',v);
         $('#stdin').disabled=$('#run').disabled=$('#grade').disabled=$('#reset').disabled=v;
+        if($('#fileInput'))$('#fileInput').disabled=v;
         $('#stop').hidden=!v;clearTimeout(timer);
     }
     function stop(msg){
@@ -401,6 +407,11 @@ function coding(q){
         if(!source.trim())return notify('请先编写代码');
         if(source.length>100000)return notify('请将代码控制在 10 万字符以内。');
         const inputs=grade?q.tests.map(t=>t[0]):[$('#stdin').value];
+        let files;
+        if(q.fileTask){
+            try{files=grade?q.tests.map(t=>t[2]):[FileCheck.input(q,inputs[0])]}
+            catch(e){out.textContent=e.message;return}
+        }
         current=-1;state(true);
         out.textContent='准备编译器…';
         const watch=ms=>{clearTimeout(timer);timer=setTimeout(()=>{
@@ -408,7 +419,7 @@ function coding(q){
             stop(current>=0?`第 ${current+1} 组运行超时，请检查循环终止条件和递归出口。输入为\n${inputs[current]}`:'加载或编译超时，请检查网络和浏览器内存后重试。');
         },ms)};
         watch(205000);
-        try{worker??=new Worker('judge.js?v=4',{type:'module'})}catch(e){return stop('加载失败，请用新版浏览器打开网站。'+e.message)}
+        try{worker??=new Worker('judge.js?v=15',{type:'module'})}catch(e){return stop('加载失败，请用新版浏览器打开网站。'+e.message)}
         worker.onerror=e=>stop('判题器加载失败，请刷新后重试。'+e.message);
         worker.onmessage=({data:d})=>{
             if(d.type==='status'){
@@ -429,7 +440,17 @@ function coding(q){
                 return;
             }
             let count=0;
-            const cases=d.results.map(({out:actual,err,code:rc},i)=>{
+            const downloads=[];
+            const cases=d.results.map((r,i)=>{
+                const {out:actual,err,code:rc}=r;
+                if(q.fileTask){
+                    const issue=grade?FileCheck.problem(q,i,r):rc?'程序运行出错':'';
+                    if(!issue)count++;
+                    const header=(grade?'测试 '+(i+1)+' · ':'')+(issue||(grade?'通过':'运行结果'));
+                    return '<details '+(!grade||issue?'open':'')+'><summary class="'+(issue?'bad':'ok')+'">'+esc(header)+'</summary>'+
+                        (grade?FileCheck.fixture(q,q.tests[i]):'')+'<h3>实际结果</h3>'+
+                        FileCheck.result(q,r,files[i],downloads)+(err?output(err):'')+'</details>';
+                }
                 const expected=q.tests[i][1];
                 const ok=rc===0&&(!grade||sameOutput(actual,expected,q.exact));
                 if(ok)count++;
@@ -438,8 +459,9 @@ function coding(q){
             }).join('');
             if(grade)record(q,count===inputs.length,count+'/'+inputs.length);
             out.innerHTML=(grade?`<b class="${count===inputs.length?'ok':'bad'}">通过 ${count} / ${inputs.length} 组测试</b>`:'')+cases+(d.warnings?`<details><summary>编译提示</summary>${output(d.warnings)}</details>`:'');
+            if(q.fileTask)FileCheck.bind(out,downloads);
         };
-        worker.postMessage({source,inputs});
+        worker.postMessage({source,inputs,files});
     }
     $('#run').onclick=()=>run(false);$('#grade').onclick=()=>run(true);$('#stop').onclick=()=>stop('已停止运行。');
     return ()=>{if(busy)stop('');if(worker){worker.onmessage=worker.onerror=null}};
